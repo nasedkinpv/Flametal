@@ -21,6 +21,39 @@ for its folder — the one with `Data` in it — and remembers it. The game's fi
 **Play in the browser:** https://nasedkinpv.github.io/Flametal/ (Chrome or Edge, with WebGPU).
 Downloads for macOS, Linux and Windows are on the [Releases](../../releases) page.
 
+## What the new engine brings
+
+The original came out in 1999, written for Direct3D of its day and one CPU core. Flametal is not a
+wrapper or a patch on it: the game core and the renderers are new native code for current platforms -
+Metal 4 on Apple, Vulkan and Direct3D 12 through WebGPU on Linux and Windows, WebAssembly and WebGPU in
+the browser. What that gives, as measured on our machines:
+
+- **Any resolution and refresh rate.** Not bound to the original's display modes, sharp at Retina and 4K;
+  an ordinary level runs at about 270 frames a second on an Apple M4 with 1 ms of CPU a frame.
+- **Creatures drawn by the GPU.** Their animations are uploaded once and posed on the graphics card,
+  their moves blend into each other, and their shadows are drawn there too: 300 creatures in view add
+  about 0.75 ms of CPU a frame on the Mac with ray-traced shadows (5 ms before).
+- **The dungeon kept on the GPU.** The map is sent to the graphics card once and only what changes is
+  sent again; lighting is worked out again only where something moved. A whole level in view in the
+  browser went from 34 ms to 7.5 ms a frame.
+- **Several CPU cores.** Lighting, texture decoding and parts of the simulation run on all cores, with
+  results that do not depend on how many there are.
+- **Big fights.** A thousand creatures fighting, digging and wandering cost about 1.4-2 ms of a game
+  tick that has 50 ms to spare.
+- **The same game everywhere.** The simulation gives identical results, bit for bit, on Apple silicon,
+  x86 and ARM Linux - which is what makes the next point possible.
+- **Network play for two to four keepers.** Only orders travel; every tick each side checks it still
+  plays the same game. Hours across a Mac and two Linux machines without a difference. Pause, saves,
+  rejoining after a dropped link, and the computer taking over for a player who leaves.
+- **Modern lighting where the hardware has it.** Ray-traced shadows on Apple M3 and later;
+  relief and gloss maps, bloom and HD texture packs on every platform.
+- **Mods as data.** New creatures (with skinned glTF models of their own), rooms, doors, traps and
+  terrain are described in TOML, not patched into an executable; saves keep working when the mod list
+  changes.
+- **The original's look and rules where they are known.** The front end's 3D hall and campaign map,
+  the original's camera flights and its game rules as decoded from it; where we changed a rule, the
+  code says so.
+
 ## Status
 
 Flametal is an independent engine compatible with user-supplied DK2 data. Much of the game is
@@ -29,7 +62,7 @@ complete or exact reproduction of Dungeon Keeper II.
 
 ## Sources and license
 
-Developed in a separate repository; the releases here are built by its CI.
+Developed in a separate repository; the releases here are built from it.
 Flametal's own code and content are licensed under the Apache License 2.0 ([LICENSE](LICENSE)).
 Dungeon Keeper II is copyright Electronic Arts; this project grants no rights to the game.
 
