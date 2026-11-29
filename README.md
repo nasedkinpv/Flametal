@@ -45,14 +45,48 @@ the browser. What that gives, as measured on our machines:
 - **Network play for two to four keepers.** Only orders travel; every tick each side checks it still
   plays the same game. Hours across a Mac and two Linux machines without a difference. Pause, saves,
   rejoining after a dropped link, and the computer taking over for a player who leaves.
-- **Modern lighting where the hardware has it.** Ray-traced shadows on Apple M3 and later;
-  relief and gloss maps, bloom and HD texture packs on every platform.
-- **Mods as data.** New creatures (with skinned glTF models of their own), rooms, doors, traps and
-  terrain are described in TOML, not patched into an executable; saves keep working when the mod list
-  changes.
 - **The original's look and rules where they are known.** The front end's 3D hall and campaign map,
   the original's camera flights and its game rules as decoded from it; where we changed a rule, the
   code says so.
+
+## Graphics
+
+The original's own art, models and animations are the source; on top of them:
+
+- **HD texture packs.** Any texture can be replaced by a picture of any size, by name - from a pack or
+  from a mod.
+- **Relief and gloss.** A normal map is made from each wall, floor, gold and gem texture as it loads
+  (or shipped beside it), so the stone's bumps and seams catch the torchlight, crevices go darker and
+  gold and gems shine with a metal highlight. Strength, gloss and which textures take it are settings.
+- **Every light counts.** Torches, lava, lit floors, spells and the keeper's hand each light what is
+  near them, in their own colour; shadows are ray-traced on Apple M3 and later and drawn the original
+  way, per light, everywhere else.
+- **Living liquids and fog.** Lava glows in its cracks and cools to a crust at its banks, water foams
+  where it meets the shore; the fog of war drifts as mist (or looks as the original's, with a mod).
+- **Smooth motion.** Creatures blend from one move into the next instead of cutting, and a creature
+  in the hand hangs from the fingers at any zoom.
+- **Bloom and a sharp interface.** Light blooms softly; the interface and text are drawn at the
+  screen's own resolution.
+
+## Mods
+
+Flametal is built to be changed without touching its code. A mod is a folder; the player switches mods
+on and orders them in Options → Mods, a save remembers the ones that shape the game, and in a network
+game the host's mods rule.
+
+- **Look** (`render.toml`): lights, colours, fog, relief, liquids, effects, sound.
+- **Rules** (`game.toml`): every creature's, room's, spell's and trap's numbers, and new ones - creatures,
+  rooms with their own furniture, doors, traps, terrain, keeper factions.
+- **Art**: replacement and new textures, meshes (with a converter for the original's format), and
+  skinned glTF models with their own animations.
+- **Interface**: tabs and buttons of the control panel.
+- **Maps**: new skirmish levels.
+
+It ships with examples of each: new rooms (a Roman bath, a velvet club), new creatures (a fire-spitting
+Goblin, a towering Overseer, a clay golem with a model of its own), a keeper of the heroes, two
+skirmish maps, looks (Relief, Depths, Torchlight, Glow, the classic fog), balance changes, a fiercer
+computer opponent and a Debug panel for testing. Bugs of the original that we found are fixed by default;
+the `original-quirks` mod brings them back for those who want the game exactly as it was.
 
 ## Status
 
