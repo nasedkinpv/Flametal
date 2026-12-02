@@ -29,14 +29,14 @@ the one with `Data` in it, and remembers it. The game's files are only read.
 ## In the dungeon
 
 <p align="center">
-<img src="screenshots/digging.jpg" width="400" alt="Imps digging gold">
-<img src="screenshots/bathhouse.jpg" width="400" alt="The Bathhouse, a room added by a mod">
+<img src="screenshots/digging.jpg" width="360" alt="Imps digging gold">
+<img src="screenshots/bathhouse.jpg" width="360" alt="The Bathhouse, a room added by a mod">
 <br><em>Imps digging gold. The Bathhouse, a room added by a mod.</em>
 </p>
 
 <p align="center">
-<img src="screenshots/bathhouse-fountain.jpg" width="400" alt="The Bathhouse's water and fountain up close">
-<img src="screenshots/club.jpg" width="400" alt="The Strip Club, another room added by a mod">
+<img src="screenshots/bathhouse-fountain.jpg" width="360" alt="The Bathhouse's water and fountain up close">
+<img src="screenshots/club.jpg" width="360" alt="The Strip Club, another room added by a mod">
 <br><em>The Bathhouse's water and fountain up close. The Strip Club, another room added by a mod.</em>
 </p>
 
@@ -147,8 +147,8 @@ They are mods, off until you turn them on in Options → Mods; the browser build
 ![The game's own creatures and our models of them, the same place, light and pose](screenshots/models.jpg)
 
 <p align="center">
-<img src="screenshots/horned-reaper-attack.webp" width="400" alt="The Horned Reaper's attack: the original and the modern model">
-<img src="screenshots/mistress-dance.webp" width="400" alt="The Mistress's dance: the original and the modern model">
+<img src="screenshots/horned-reaper-attack.webp" width="360" alt="The Horned Reaper's attack: the original and the modern model">
+<img src="screenshots/mistress-dance.webp" width="360" alt="The Mistress's dance: the original and the modern model">
 <br><em>The original on the left, the modern model on the right. The Horned Reaper attacks, the Mistress dances.</em>
 </p>
 
@@ -158,20 +158,20 @@ release does not carry: without one the game's own textures are drawn.
 ![The torture chamber: a Fairy on the wheel, a Mistress beside it](screenshots/torture-chamber.jpg)
 
 <p align="center">
-<img src="screenshots/mistress-fairy.jpg" width="400" alt="Mistress and Fairy">
-<img src="screenshots/dark-elf.jpg" width="400" alt="Dark Elf">
+<img src="screenshots/mistress-fairy.jpg" width="360" alt="Mistress and Fairy">
+<img src="screenshots/dark-elf.jpg" width="360" alt="Dark Elf">
 <br><em>Mistress and Fairy. Dark Elf.</em>
 </p>
 
 <p align="center">
-<img src="screenshots/dragon.jpg" width="400" alt="Dragon, a new creature">
-<img src="screenshots/possession-mistress-bile-demons.jpg" width="400" alt="Mistress and Bile Demons, seen from a possessed Dark Elf">
+<img src="screenshots/dragon.jpg" width="360" alt="Dragon, a new creature">
+<img src="screenshots/possession-mistress-bile-demons.jpg" width="360" alt="Mistress and Bile Demons, seen from a possessed Dark Elf">
 <br><em>Dragon, a new creature. Mistress and Bile Demons, seen from a possessed Dark Elf.</em>
 </p>
 
 <p align="center">
-<img src="screenshots/torture-chamber-fairy.jpg" width="400" alt="A Fairy on the wheel">
-<img src="screenshots/torture-chamber-mistress.jpg" width="400" alt="A Mistress on the wheel, seen from a possessed Fairy">
+<img src="screenshots/torture-chamber-fairy.jpg" width="360" alt="A Fairy on the wheel">
+<img src="screenshots/torture-chamber-mistress.jpg" width="360" alt="A Mistress on the wheel, seen from a possessed Fairy">
 <br><em>A Fairy on the wheel. A Mistress on the wheel, seen from a possessed Fairy.</em>
 </p>
 
