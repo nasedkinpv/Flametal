@@ -74,10 +74,9 @@ Linux, Windows and in the browser.
 **The speed**, measured on an Apple M4 unless said otherwise:
 
 - A campaign level in ordinary play runs at 270 frames a second, with 1.0 ms of CPU a frame.
-- Creatures are posed and skinned on the graphics card. 300 goblins in view add 0.75 ms of CPU a frame;
-  it was 5.2 ms before.
+- Creatures are posed and skinned on the graphics card. 300 goblins in view add 0.75 ms of CPU a frame.
 - The map is sent to the graphics card once, and lighting is worked out again only where something
-  changed. In Chrome a whole level in view went from about 34 ms a frame to 7.5 ms.
+  changed. In Chrome a whole level in view takes 7.5 ms a frame.
 - A thousand creatures fighting, digging and wandering take about 1.4-2 ms of a game tick that has
   50 ms. Lighting, texture decoding and parts of the simulation run on several cores.
 
