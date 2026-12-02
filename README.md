@@ -1,5 +1,10 @@
 # Flametal
 
+![A keeper's dungeon: rooms, the heart and the control panel](screenshots/dungeon.jpg)
+
+> **This is a tech demo for now, not a finished game.** The original's levels run from your own copy and much
+> of the game works, but parts are missing or are first passes, and there are bugs.
+
 A native engine for **Dungeon Keeper II** that plays from your own copy of the game: the original's
 levels, creatures, rooms, spells and computer keepers, run by a new game core and drawn by a modern
 renderer — no Wine, no original executable.
@@ -68,6 +73,13 @@ The original's own art, models and animations are the source; on top of them:
 - **Bloom and a sharp interface.** Light blooms softly; the interface and text are drawn at the
   screen's own resolution.
 
+### In the dungeon
+
+| | |
+|---|---|
+| ![Imps digging gold](screenshots/digging.jpg)<br>Imps digging gold | ![The Bathhouse, a room added by a mod](screenshots/bathhouse.jpg)<br>The Bathhouse, a room added by a mod |
+| ![Its water and fountain up close](screenshots/bathhouse-fountain.jpg)<br>Its water and fountain up close | ![The club, another room added by a mod](screenshots/club.jpg)<br>The club, another room added by a mod |
+
 ## Mods
 
 Flametal is built to be changed without touching its code. A mod is a folder; the player switches mods
@@ -88,9 +100,23 @@ skirmish maps, looks (Relief, Depths, Torchlight, Glow, the classic fog), balanc
 computer opponent and a Debug panel for testing. Bugs of the original that we found are fixed by default;
 the `original-quirks` mod brings them back for those who want the game exactly as it was.
 
+### Modern creature models
+
+The game's own creatures (and new ones) can be drawn by skinned models with their own animations; each is a mod.
+
+| | |
+|---|---|
+| ![Mistress and Fairy](screenshots/mistress-fairy.jpg)<br>Mistress and Fairy | ![Dark Elf](screenshots/dark-elf.jpg)<br>Dark Elf |
+| ![Dragon, a new creature](screenshots/dragon.jpg)<br>Dragon, a new creature | ![Mistress and Bile Demons, seen from a possessed Dark Elf](screenshots/possession-mistress-bile-demons.jpg)<br>Mistress and Bile Demons, seen from a possessed Dark Elf |
+| ![The torture chamber](screenshots/torture-chamber.jpg)<br>The torture chamber | ![A Fairy on the wheel](screenshots/torture-chamber-fairy.jpg)<br>A Fairy on the wheel |
+
+![A Mistress on the wheel, seen from a possessed Fairy](screenshots/torture-chamber-mistress.jpg)
+
+Screenshots are from the development build on an iPad, with mods on. The modern creature models in them are not in the latest release (v0.3.5) yet.
+
 ## Status
 
-Flametal is an independent engine compatible with user-supplied DK2 data. Much of the game is
+Flametal is a tech demo for now: an independent engine compatible with user-supplied DK2 data. Much of the game is
 implemented as first passes checked against the original's data and behaviour; it is not yet a
 complete or exact reproduction of Dungeon Keeper II.
 
