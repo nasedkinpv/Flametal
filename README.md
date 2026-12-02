@@ -6,8 +6,8 @@ no original executable.
 
 ![A keeper's dungeon: rooms, the heart and the control panel](screenshots/dungeon.jpg)
 
-> **This is a tech demo for now, not a finished game.** It is not an exact reproduction of
-> Dungeon Keeper II yet, and some parts are still to come.
+> **This is a tech demo for now, not a finished game.** It is an independent engine, not
+> affiliated with or endorsed by Electronic Arts, and some parts are still to come.
 
 ## Play
 
@@ -167,7 +167,9 @@ Flametal is developed in a separate repository; the releases here are built from
 content are licensed under the Apache License 2.0 ([LICENSE](LICENSE)). No game files are shipped: the
 pictures above are screenshots.
 
-Dungeon Keeper II is copyright Electronic Arts; this project grants no rights to the game.
+Dungeon Keeper II is copyright Electronic Arts, and Dungeon Keeper and its emblem are trademarks of
+Electronic Arts Inc. Flametal is an independent project, not affiliated with or endorsed by Electronic
+Arts, and grants no rights to the game.
 
 Flametal grew out of DiaLight's [Flame](https://github.com/DiaLight/Flame), a decompilation and patch
 layer for the original game.
