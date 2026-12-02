@@ -63,7 +63,7 @@ Linux, Windows and in the browser.
 
 - **Any resolution and refresh rate.** The interface and text are drawn at the screen's own resolution.
 - **Every light counts.** Torches, lava, spells and the keeper's hand light what is near them, each in
-  its own colour. Shadows are ray-traced on Apple M3 and later, and drawn the original way elsewhere.
+  its own colour. Shadows are ray-traced on Apple M3 and later; everywhere else walls and rock shade the light.
 - **Relief and gloss.** A normal map is made from each wall, floor, gold and gem texture as it loads,
   so the stone's seams catch the torchlight and gold shines like metal.
 - **HD texture packs.** Any texture can be replaced by a picture of any size, by name.
@@ -96,7 +96,7 @@ the host's mods rule.
 
 <!-- mods:begin - written by tools/mods_list.py from the mods' mod.toml; do not edit here -->
 
-The mods of the development version; \* marks those not in v0.3.5 yet.
+The mods of the development version.
 
 | Mod | What it does |
 |---|---|
@@ -104,20 +104,21 @@ The mods of the development version; \* marks those not in v0.3.5 yet.
 | Classic fog | The fog of war as the original draws it: plain rock over everything unexplored. |
 | Creature glow | Fireflies light the floor under them; the elite Firefly glows violet, the Fairy a pale blue. |
 | Depths | A dark dungeon in dense fog: warm light from lava and torches, cold deep water. |
-| Modern Bile Demon\* | The Bile Demon as the Horned Warlord of the Iron Maw, a modern model. |
-| Modern Dark Elf\* | The Dark Elf as the Verdant Elven Sentinel, a modern model. |
-| Modern Fairy\* | The Fairy as the Emerald Moon Fairy, a modern model. |
-| Modern Horned Reaper\* | The Horned Reaper as the Infernal Reaper, a modern model. |
-| Modern Mistress\* | The Mistress as the Obsidian Valkyrie, a modern model. |
+| Modern Bile Demon | The Bile Demon as the Horned Warlord of the Iron Maw, a modern model. |
+| Modern Dark Elf | The Dark Elf as the Verdant Elven Sentinel, a modern model. |
+| Modern Fairy | The Fairy as the Emerald Moon Fairy, a modern model. |
+| Modern Horned Reaper | The Horned Reaper as the Infernal Reaper, a modern model. |
+| Modern Mistress | The Mistress as the Obsidian Valkyrie, a modern model. |
+| Modern Salamander | The Salamander as the Sunny Scales, a modern model. |
 | Relief | Stone, gold and gems, brick and floors catch the light. |
 | Torchlight | A darker dungeon and a warmer, wider hand light. |
 | **New creatures, rooms and sides** | |
 | Bathhouse | A new room, a Roman bath: creatures come to soak, mend and calm down - and grow sour without one. |
-| Dragon\* | A new creature with a model of its own, after Dungeon Keeper's Dragon. |
+| Dragon | A new creature with a model of its own, after Dungeon Keeper's Dragon. |
 | Fire Goblin | A new creature: a tougher Goblin that spits fire from level 3. |
 | Hero Keeper | A side for skirmish: a keeper of the heroes. |
 | Overseer | A new creature: a Mistress who drives those near her - they work 40% faster and grow sour. |
-| Plague Doctor\* | A new creature with a model of its own: a plague doctor who poisons foes, heals friends and studies the dead. |
+| Plague Doctor | A new creature with a model of its own: a plague doctor who poisons foes, heals friends and studies the dead. |
 | Strip Club | A new room: a velvet club with a bar and a dancer's pole. |
 | **Rules** | |
 | Bigger Portals | Portals bring twice the creatures: 30 for the first, 10 for each more (the game's: 15 and 5). |
@@ -139,7 +140,7 @@ The mods of the development version; \* marks those not in v0.3.5 yet.
 ### Modern creature models
 
 A mod can draw a creature of the game, or a new one, with a skinned model that has its own animations.
-**These models are not in the latest release (v0.3.5) yet**; the pictures are from the development build.
+They are mods, off until you turn them on in Options → Mods; the browser build does not carry them.
 
 ![The torture chamber: a Fairy on the wheel, a Mistress beside it](screenshots/torture-chamber.jpg)
 
@@ -170,6 +171,8 @@ pictures above are screenshots.
 Dungeon Keeper II is copyright Electronic Arts, and Dungeon Keeper and its emblem are trademarks of
 Electronic Arts Inc. Flametal is an independent project, not affiliated with or endorsed by Electronic
 Arts, and grants no rights to the game.
+
+Made with love for Dungeon Keeper II and Bullfrog Productions. <3
 
 Flametal grew out of DiaLight's [Flame](https://github.com/DiaLight/Flame), a decompilation and patch
 layer for the original game.
