@@ -1,96 +1,97 @@
 # Flametal
 
+A native engine for **Dungeon Keeper II**. It plays the original's levels, creatures, rooms, spells and
+computer keepers from your own copy of the game, with a new game core and a modern renderer. No Wine,
+no original executable.
+
 ![A keeper's dungeon: rooms, the heart and the control panel](screenshots/dungeon.jpg)
 
-> **This is a tech demo for now, not a finished game.** The original's levels, creatures, rooms, spells and computer
-> keepers run from your own copy; some parts are still to come.
+> **This is a tech demo for now, not a finished game.** It is not an exact reproduction of
+> Dungeon Keeper II yet, and some parts are still to come.
 
-A native engine for **Dungeon Keeper II** that plays from your own copy of the game: the original's
-levels, creatures, rooms, spells and computer keepers, run by a new game core and drawn by a modern
-renderer — no Wine, no original executable.
+## Play
+
+- **In the browser:** https://nasedkinpv.github.io/Flametal/ (Chrome or Edge, with WebGPU).
+- **On macOS, Linux and Windows:** download from the [Releases](../../releases) page.
 
 **You need your own copy of Dungeon Keeper 2** (GOG 1.7 recommended). No game files are included.
-On the first start Flametal finds your copy (GOG, Steam, Wine/CrossOver/Lutris installs) or asks
-for its folder — the one with `Data` in it — and remembers it. The game's files are only read.
-
-## Platforms
+On the first start Flametal finds your copy (GOG, Steam, Wine, CrossOver and Lutris installs) or asks for its folder,
+the one with `Data` in it, and remembers it. The game's files are only read.
 
 | Platform | Renderer | Status |
 |---|---|---|
-| macOS 26, Apple silicon | Metal 4 (ray-traced shadows on M3 and later) | plays |
+| macOS 26, Apple silicon | Metal 4, ray-traced shadows on M3 and later | plays |
 | iPadOS 26 | Metal 4 | plays; not distributed here yet |
-| Linux x86_64 and arm64 (Asahi on Apple silicon too) | WebGPU over Vulkan (SDL3) | plays |
-| Windows 10+ x86_64 | WebGPU over D3D12/Vulkan (SDL3) | builds; not yet tested |
-| Browser | WebGPU (Chrome, Edge) | plays; HD textures from your own pack |
+| Linux x86_64 and arm64 (Asahi too) | WebGPU over Vulkan | plays |
+| Windows 10 and 11, x86_64 | WebGPU over Direct3D 12 or Vulkan | builds; not yet tested |
+| Browser | WebGPU | plays in Chrome and Edge; no network game |
 
-**Play in the browser:** https://nasedkinpv.github.io/Flametal/ (Chrome or Edge, with WebGPU).
-Downloads for macOS, Linux and Windows are on the [Releases](../../releases) page.
+## In the dungeon
 
-## What the new engine brings
+<p align="center">
+<img src="screenshots/digging.jpg" width="400" alt="Imps digging gold">
+<img src="screenshots/bathhouse.jpg" width="400" alt="The Bathhouse, a room added by a mod">
+<br><em>Imps digging gold. The Bathhouse, a room added by a mod.</em>
+</p>
 
-The original came out in 1999, written for Direct3D of its day and one CPU core. Flametal is not a
-wrapper or a patch on it: the game core and the renderers are new native code for current platforms -
-Metal 4 on Apple, Vulkan and Direct3D 12 through WebGPU on Linux and Windows, WebAssembly and WebGPU in
-the browser. What that gives, as measured on our machines:
+<p align="center">
+<img src="screenshots/bathhouse-fountain.jpg" width="400" alt="The Bathhouse's water and fountain up close">
+<img src="screenshots/club.jpg" width="400" alt="The Strip Club, another room added by a mod">
+<br><em>The Bathhouse's water and fountain up close. The Strip Club, another room added by a mod.</em>
+</p>
 
-- **Any resolution and refresh rate.** Not bound to the original's display modes, sharp at Retina and 4K;
-  an ordinary level runs at about 270 frames a second on an Apple M4 with 1 ms of CPU a frame.
-- **Creatures drawn by the GPU.** Their animations are uploaded once and posed on the graphics card,
-  their moves blend into each other, and their shadows are drawn there too: 300 creatures in view add
-  about 0.75 ms of CPU a frame on the Mac with ray-traced shadows (5 ms before).
-- **The dungeon kept on the GPU.** The map is sent to the graphics card once and only what changes is
-  sent again; lighting is worked out again only where something moved. A whole level in view in the
-  browser went from 34 ms to 7.5 ms a frame.
-- **Several CPU cores.** Lighting, texture decoding and parts of the simulation run on all cores, with
-  results that do not depend on how many there are.
-- **Big fights.** A thousand creatures fighting, digging and wandering cost about 1.4-2 ms of a game
-  tick that has 50 ms to spare.
+The pictures on this page are from the development build on an iPad, with mods on.
+
+## What the engine does
+
+The original came out in 1999, written for the Direct3D of its day and one CPU core. Flametal is not a
+wrapper or a patch on it. The game core and the renderers are new code: Metal 4 on Apple, WebGPU on
+Linux, Windows and in the browser.
+
+**The game**
+
+- **The original's rules, as decoded from it.** Where we changed a rule, the code says so. Bugs of the
+  original that we found are fixed; a mod brings four of them back.
+- **The original's front end.** Its 3D menu hall, the campaign map on the table, its camera flights.
+- **Network play for two to four keepers.** Only orders travel, and every tick each side checks that it
+  still plays the same game. Played for hours across a Mac and two Linux machines without a difference.
+  Pause, saves, rejoining after a dropped link, and the computer taking over for a player who leaves.
 - **The same game everywhere.** The simulation gives identical results, bit for bit, on Apple silicon,
-  x86 and ARM Linux - which is what makes the next point possible.
-- **Network play for two to four keepers.** Only orders travel; every tick each side checks it still
-  plays the same game. Hours across a Mac and two Linux machines without a difference. Pause, saves,
-  rejoining after a dropped link, and the computer taking over for a player who leaves.
-- **The original's look and rules where they are known.** The front end's 3D hall and campaign map,
-  the original's camera flights and its game rules as decoded from it; where we changed a rule, the
-  code says so.
+  x86 and ARM Linux, on any number of CPU cores.
 
-## Graphics
+**The picture**
 
-The original's own art, models and animations are the source; on top of them:
+- **Any resolution and refresh rate.** The interface and text are drawn at the screen's own resolution.
+- **Every light counts.** Torches, lava, spells and the keeper's hand light what is near them, each in
+  its own colour. Shadows are ray-traced on Apple M3 and later, and drawn the original way elsewhere.
+- **Relief and gloss.** A normal map is made from each wall, floor, gold and gem texture as it loads,
+  so the stone's seams catch the torchlight and gold shines like metal.
+- **HD texture packs.** Any texture can be replaced by a picture of any size, by name.
+- **Liquids, fog and bloom.** Lava cools to a crust at its banks, water foams at the shore, the fog of
+  war drifts as mist, light blooms softly.
+- **Smooth motion.** Creatures blend from one move into the next; the original cuts.
 
-- **HD texture packs.** Any texture can be replaced by a picture of any size, by name - from a pack or
-  from a mod.
-- **Relief and gloss.** A normal map is made from each wall, floor, gold and gem texture as it loads
-  (or shipped beside it), so the stone's bumps and seams catch the torchlight, crevices go darker and
-  gold and gems shine with a metal highlight. Strength, gloss and which textures take it are settings.
-- **Every light counts.** Torches, lava, lit floors, spells and the keeper's hand each light what is
-  near them, in their own colour; shadows are ray-traced on Apple M3 and later and drawn the original
-  way, per light, everywhere else.
-- **Living liquids and fog.** Lava glows in its cracks and cools to a crust at its banks, water foams
-  where it meets the shore; the fog of war drifts as mist (or looks as the original's, with a mod).
-- **Smooth motion.** Creatures blend from one move into the next instead of cutting, and a creature
-  in the hand hangs from the fingers at any zoom.
-- **Bloom and a sharp interface.** Light blooms softly; the interface and text are drawn at the
-  screen's own resolution.
+**The speed**, measured on an Apple M4 unless said otherwise:
 
-### In the dungeon
-
-| | |
-|---|---|
-| ![Imps digging gold](screenshots/digging.jpg)<br>Imps digging gold | ![The Bathhouse, a room added by a mod](screenshots/bathhouse.jpg)<br>The Bathhouse, a room added by a mod |
-| ![Its water and fountain up close](screenshots/bathhouse-fountain.jpg)<br>Its water and fountain up close | ![The club, another room added by a mod](screenshots/club.jpg)<br>The club, another room added by a mod |
+- A campaign level in ordinary play runs at 270 frames a second, with 1.0 ms of CPU a frame.
+- Creatures are posed and skinned on the graphics card. 300 goblins in view add 0.75 ms of CPU a frame;
+  it was 5.2 ms before.
+- The map is sent to the graphics card once, and lighting is worked out again only where something
+  changed. In Chrome a whole level in view went from about 34 ms a frame to 7.5 ms.
+- A thousand creatures fighting, digging and wandering take about 1.4-2 ms of a game tick that has
+  50 ms. Lighting, texture decoding and parts of the simulation run on several cores.
 
 ## Mods
 
-Flametal is built to be changed without touching its code. A mod is a folder; the player switches mods
-on and orders them in Options → Mods, a save remembers the ones that shape the game, and in a network
-game the host's mods rule.
+Flametal is built to be changed without touching its code. A mod is a folder. You turn mods on and
+order them in Options → Mods; a save remembers the ones that shape the game, and in a network game
+the host's mods rule.
 
-- **Look** (`render.toml`): lights, colours, fog, relief, liquids, effects, sound.
-- **Rules** (`game.toml`): every creature's, room's, spell's and trap's numbers, and new ones - creatures,
+- **Look** (`render.toml`): lights, colours, fog, relief, liquids, effects.
+- **Rules** (`game.toml`): the numbers of every creature, room, spell and trap, and new ones: creatures,
   rooms with their own furniture, doors, traps, terrain, keeper factions.
-- **Art**: replacement and new textures, meshes (with a converter for the original's format), and
-  skinned glTF models with their own animations.
+- **Art**: replacement and new textures, meshes in the original's format (a converter comes with the
+  engine), and skinned glTF models with their own animations.
 - **Interface**: tabs and buttons of the control panel.
 - **Maps**: new skirmish levels.
 
@@ -145,34 +146,38 @@ The mods of the development version; \* marks those not in v0.3.5 yet.
 
 <!-- mods:end -->
 
-Bugs of the original that we found are fixed by default; `original-quirks` brings four of them back.
-
 ### Modern creature models
 
-The game's own creatures (and new ones) can be drawn by skinned models with their own animations; each is a mod.
+A mod can draw a creature of the game, or a new one, with a skinned model that has its own animations.
+**These models are not in the latest release (v0.3.5) yet**; the pictures are from the development build.
 
-| | |
-|---|---|
-| ![Mistress and Fairy](screenshots/mistress-fairy.jpg)<br>Mistress and Fairy | ![Dark Elf](screenshots/dark-elf.jpg)<br>Dark Elf |
-| ![Dragon, a new creature](screenshots/dragon.jpg)<br>Dragon, a new creature | ![Mistress and Bile Demons, seen from a possessed Dark Elf](screenshots/possession-mistress-bile-demons.jpg)<br>Mistress and Bile Demons, seen from a possessed Dark Elf |
-| ![The torture chamber](screenshots/torture-chamber.jpg)<br>The torture chamber | ![A Fairy on the wheel](screenshots/torture-chamber-fairy.jpg)<br>A Fairy on the wheel |
+![The torture chamber: a Fairy on the wheel, a Mistress beside it](screenshots/torture-chamber.jpg)
 
-![A Mistress on the wheel, seen from a possessed Fairy](screenshots/torture-chamber-mistress.jpg)
+<p align="center">
+<img src="screenshots/mistress-fairy.jpg" width="400" alt="Mistress and Fairy">
+<img src="screenshots/dark-elf.jpg" width="400" alt="Dark Elf">
+<br><em>Mistress and Fairy. Dark Elf.</em>
+</p>
 
-Screenshots are from the development build on an iPad, with mods on. The modern creature models in them are not in the latest release (v0.3.5) yet.
+<p align="center">
+<img src="screenshots/dragon.jpg" width="400" alt="Dragon, a new creature">
+<img src="screenshots/possession-mistress-bile-demons.jpg" width="400" alt="Mistress and Bile Demons, seen from a possessed Dark Elf">
+<br><em>Dragon, a new creature. Mistress and Bile Demons, seen from a possessed Dark Elf.</em>
+</p>
 
-## Status
+<p align="center">
+<img src="screenshots/torture-chamber-fairy.jpg" width="400" alt="A Fairy on the wheel">
+<img src="screenshots/torture-chamber-mistress.jpg" width="400" alt="A Mistress on the wheel, seen from a possessed Fairy">
+<br><em>A Fairy on the wheel. A Mistress on the wheel, seen from a possessed Fairy.</em>
+</p>
 
-Flametal is a tech demo for now: an independent engine compatible with user-supplied DK2 data. The original's
-levels, creatures, rooms, spells and computer keepers play, checked against its data and behaviour; it is not
-an exact reproduction of Dungeon Keeper II yet.
+## License and credits
 
-## Sources and license
+Flametal is developed in a separate repository; the releases here are built from it. Its own code and
+content are licensed under the Apache License 2.0 ([LICENSE](LICENSE)). No game files are shipped: the
+pictures above are screenshots.
 
-Developed in a separate repository; the releases here are built from it.
-Flametal's own code and content are licensed under the Apache License 2.0 ([LICENSE](LICENSE)).
 Dungeon Keeper II is copyright Electronic Arts; this project grants no rights to the game.
 
-## Credits
-
-Flametal grew out of DiaLight's [Flame](https://github.com/DiaLight/Flame), a decompilation and patch layer for the original game.
+Flametal grew out of DiaLight's [Flame](https://github.com/DiaLight/Flame), a decompilation and patch
+layer for the original game.
