@@ -40,7 +40,7 @@ the one with `Data` in it, and remembers it. The game's files are only read.
 <br><em>The Bathhouse's water and fountain up close. The Strip Club, another room added by a mod.</em>
 </p>
 
-The pictures on this page are from the development build on an iPad, with mods on.
+The pictures on this page are from the development build on an iPad and a Mac, with mods on.
 
 ## What the engine does
 
@@ -70,6 +70,8 @@ Linux, Windows and in the browser.
 - **Liquids, fog and bloom.** Lava cools to a crust at its banks, water foams at the shore, the fog of
   war drifts as mist, light blooms softly.
 - **Smooth motion.** Creatures blend from one move into the next; the original cuts.
+
+![One pillar three times: no wall shadows, wall shadows, ray traced](screenshots/shadows-detail.jpg)
 
 **The speed**, measured on an Apple M4 unless said otherwise:
 
@@ -141,6 +143,17 @@ The mods of the development version.
 
 A mod can draw a creature of the game, or a new one, with a skinned model that has its own animations.
 They are mods, off until you turn them on in Options → Mods; the browser build does not carry them.
+
+![The game's own creatures and our models of them, the same place, light and pose](screenshots/models.jpg)
+
+<p align="center">
+<img src="screenshots/horned-reaper-attack.webp" width="400" alt="The Horned Reaper's attack: the original and the modern model">
+<img src="screenshots/mistress-dance.webp" width="400" alt="The Mistress's dance: the original and the modern model">
+<br><em>The original on the left, the modern model on the right. The Horned Reaper attacks, the Mistress dances.</em>
+</p>
+
+The comparisons are the same frame each time, made by a tool on a Mac with an HD texture pack, which a
+release does not carry: without one the game's own textures are drawn.
 
 ![The torture chamber: a Fairy on the wheel, a Mistress beside it](screenshots/torture-chamber.jpg)
 
