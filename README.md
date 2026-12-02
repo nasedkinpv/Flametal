@@ -98,50 +98,41 @@ the host's mods rule.
 
 The mods of the development version; \* marks those not in v0.3.5 yet.
 
-**Look and models**
-
-- **Classic fog** - The fog of war as the original draws it: plain rock over everything unexplored.
-- **Creature glow** - Fireflies light the floor under them; the elite Firefly glows violet, the Fairy a pale blue.
-- **Depths** - A dark dungeon in dense fog: warm light from lava and torches, cold deep water.
-- **Modern Bile Demon**\* - The game's own Bile Demon drawn by a modern skinned model of our own, the Horned Warlord of the Iron Maw.
-- **Modern Dark Elf**\* - The game's own Dark Elf drawn by a modern skinned model of our own, the Verdant Elven Sentinel.
-- **Modern Fairy**\* - The game's own Fairy drawn by a modern skinned model of our own, the Emerald Moon Fairy.
-- **Modern Horned Reaper**\* - The game's own Horned Reaper drawn by a modern skinned model of our own, the Infernal Reaper, moving by its own seventeen clips.
-- **Modern Mistress**\* - The game's own Mistress drawn by a modern skinned model of our own, the Obsidian Valkyrie.
-- **Relief** - Stone, gold and gems, brick and floors catch the light.
-- **Torchlight** - A darker dungeon and a warmer, wider hand light.
-
-**New creatures, rooms and sides**
-
-- **Bathhouse** - A new room, a Roman bath: creatures come to soak, mend and calm down - and grow sour without one.
-- **Dragon**\* - A new creature with a model of its own, after Dungeon Keeper's Dragon.
-- **Fire Goblin** - A new creature: a tougher Goblin that spits fire from level 3.
-- **Hero Keeper** - A side for skirmish: a keeper of the heroes.
-- **Overseer** - A new creature: a Mistress who drives those near her - they work 40% faster and grow sour.
-- **Plague Doctor**\* - A new creature with a model of its own: a plague doctor who poisons foes, heals friends and studies the dead.
-- **Strip Club** - A new room: a velvet club with a bar and a dancer's pole.
-
-**Rules**
-
-- **Bigger Portals** - Portals bring twice the creatures: 30 for the first, 10 for each more (the game's: 15 and 5).
-- **Debug panel** - A Debug tab in the panel for testing mods: spawn any creature, gold, full mana, levels, the whole map.
-- **Habits** - Every kind has a comfort of its own: a craft it enjoys or a room it visits.
-- **Imp triage** - Free workers rescue the living, dig, then move corpses.
-- **Swift shots** - Fireballs, arrows and knives fly twice as fast and hit a little wider.
-
-**Computer keepers**
-
-- **Fiercer keepers** - Computer keepers attack sooner and more often in skirmish.
-
-**Maps**
-
-- **Kingsdeep** - A long skirmish for you and one ally.
-- **Relief Gallery** - A small level for looking at the relief mod.
-- **The Velvet Aqueduct** - A three-keeper skirmish in the rock: three hearts, a 5x5 bath of yours, everything else dug and built.
-
-**The original's bugs**
-
-- **Original quirks** - Brings back four bugs of the original: web speed, backstab angle, Workshop slot, blast damage.
+| Mod | What it does |
+|---|---|
+| **Look and models** | |
+| Classic fog | The fog of war as the original draws it: plain rock over everything unexplored. |
+| Creature glow | Fireflies light the floor under them; the elite Firefly glows violet, the Fairy a pale blue. |
+| Depths | A dark dungeon in dense fog: warm light from lava and torches, cold deep water. |
+| Modern Bile Demon\* | The Bile Demon as the Horned Warlord of the Iron Maw, a modern model. |
+| Modern Dark Elf\* | The Dark Elf as the Verdant Elven Sentinel, a modern model. |
+| Modern Fairy\* | The Fairy as the Emerald Moon Fairy, a modern model. |
+| Modern Horned Reaper\* | The Horned Reaper as the Infernal Reaper, a modern model. |
+| Modern Mistress\* | The Mistress as the Obsidian Valkyrie, a modern model. |
+| Relief | Stone, gold and gems, brick and floors catch the light. |
+| Torchlight | A darker dungeon and a warmer, wider hand light. |
+| **New creatures, rooms and sides** | |
+| Bathhouse | A new room, a Roman bath: creatures come to soak, mend and calm down - and grow sour without one. |
+| Dragon\* | A new creature with a model of its own, after Dungeon Keeper's Dragon. |
+| Fire Goblin | A new creature: a tougher Goblin that spits fire from level 3. |
+| Hero Keeper | A side for skirmish: a keeper of the heroes. |
+| Overseer | A new creature: a Mistress who drives those near her - they work 40% faster and grow sour. |
+| Plague Doctor\* | A new creature with a model of its own: a plague doctor who poisons foes, heals friends and studies the dead. |
+| Strip Club | A new room: a velvet club with a bar and a dancer's pole. |
+| **Rules** | |
+| Bigger Portals | Portals bring twice the creatures: 30 for the first, 10 for each more (the game's: 15 and 5). |
+| Debug panel | A Debug tab in the panel for testing mods: spawn any creature, gold, full mana, levels, the whole map. |
+| Habits | Every kind has a comfort of its own: a craft it enjoys or a room it visits. |
+| Imp triage | Free workers rescue the living, dig, then move corpses. |
+| Swift shots | Fireballs, arrows and knives fly twice as fast and hit a little wider. |
+| **Computer keepers** | |
+| Fiercer keepers | Computer keepers attack sooner and more often in skirmish. |
+| **Maps** | |
+| Kingsdeep | A long skirmish for you and one ally. |
+| Relief Gallery | A small level for looking at the relief mod. |
+| The Velvet Aqueduct | A three-keeper skirmish in the rock: three hearts, a 5x5 bath of yours, everything else dug and built. |
+| **The original's bugs** | |
+| Original quirks | Brings back four bugs of the original: web speed, backstab angle, Workshop slot, blast damage. |
 
 <!-- mods:end -->
 
