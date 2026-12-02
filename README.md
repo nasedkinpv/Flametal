@@ -2,8 +2,8 @@
 
 ![A keeper's dungeon: rooms, the heart and the control panel](screenshots/dungeon.jpg)
 
-> **This is a tech demo for now, not a finished game.** The original's levels run from your own copy and much
-> of the game works, but parts are missing or are first passes, and there are bugs.
+> **This is a tech demo for now, not a finished game.** The original's levels, creatures, rooms, spells and computer
+> keepers run from your own copy; some parts are still to come.
 
 A native engine for **Dungeon Keeper II** that plays from your own copy of the game: the original's
 levels, creatures, rooms, spells and computer keepers, run by a new game core and drawn by a modern
@@ -163,9 +163,9 @@ Screenshots are from the development build on an iPad, with mods on. The modern 
 
 ## Status
 
-Flametal is a tech demo for now: an independent engine compatible with user-supplied DK2 data. Much of the game is
-implemented as first passes checked against the original's data and behaviour; it is not yet a
-complete or exact reproduction of Dungeon Keeper II.
+Flametal is a tech demo for now: an independent engine compatible with user-supplied DK2 data. The original's
+levels, creatures, rooms, spells and computer keepers play, checked against its data and behaviour; it is not
+an exact reproduction of Dungeon Keeper II yet.
 
 ## Sources and license
 
