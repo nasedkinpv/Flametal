@@ -114,7 +114,7 @@ The mods of the development version.
 |---|---|
 | **Look and models** | |
 | Classic fog | The fog of war as the original draws it: plain rock over everything unexplored. |
-| Creature glow | Fireflies light the floor under them; the elite Firefly glows violet, the Fairy a pale blue. |
+| Creature glow | Creatures that carry a light glow where it is, flicker and cast shadows. |
 | Depths | A dark dungeon in dense fog: warm light from lava and torches, cold deep water. |
 | Modern Bile Demon | The Bile Demon as the Horned Warlord of the Iron Maw, a modern model. |
 | Modern Dark Elf | The Dark Elf as the Verdant Elven Sentinel, a modern model. |
