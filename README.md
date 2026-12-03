@@ -40,7 +40,15 @@ the one with `Data` in it, and remembers it. The game's files are only read.
 <br><em>The Bathhouse's water and fountain up close. The Strip Club, another room added by a mod.</em>
 </p>
 
-The pictures on this page are from the development build on an iPad and a Mac, with mods on.
+<p align="center">
+<img src="screenshots/bathhouse-pool.jpg" width="360" alt="The Bathhouse from above: its pool and fountain, a Bile Demon, a Salamander, a Mistress and a Fairy">
+<img src="screenshots/strip-club-dance.webp" width="360" alt="The Mistress dancing at the Strip Club's pole">
+<br><em>The Bathhouse from above. The Mistress at the Strip Club's pole.</em>
+</p>
+
+The pictures on this page are from the development build on an iPad and a Mac, with mods on. Those from
+the Mac are made by a tool, the same frame each time, with an HD texture pack, which a release does not
+carry: without one the game's own textures are drawn.
 
 ## What the engine does
 
@@ -72,6 +80,8 @@ Linux, Windows and in the browser.
 - **Smooth motion.** Creatures blend from one move into the next; the original cuts.
 
 ![One pillar three times: no wall shadows, wall shadows, ray traced](screenshots/shadows-detail.jpg)
+
+![A wall of gems without relief and with it](screenshots/relief-detail.jpg)
 
 **The speed**, measured on an Apple M4 unless said otherwise:
 
@@ -139,6 +149,10 @@ The mods of the development version.
 
 <!-- mods:end -->
 
+![One corner of a dungeon in three looks: Default, Torchlight, Depths](screenshots/looks.jpg)
+
+![Without and with Creature glow: the Firefly lights the walls and floor around it violet](screenshots/glow.jpg)
+
 ### Modern creature models
 
 A mod can draw a creature of the game, or a new one, with a skinned model that has its own animations.
@@ -152,8 +166,7 @@ They are mods, off until you turn them on in Options → Mods; the browser build
 <br><em>The original on the left, the modern model on the right. The Horned Reaper attacks, the Mistress dances.</em>
 </p>
 
-The comparisons are the same frame each time, made by a tool on a Mac with an HD texture pack, which a
-release does not carry: without one the game's own textures are drawn.
+![New creatures with models of their own: Dragon, Plague Doctor, Overseer](screenshots/new-creatures.jpg)
 
 ![The torture chamber: a Fairy on the wheel, a Mistress beside it](screenshots/torture-chamber.jpg)
 
