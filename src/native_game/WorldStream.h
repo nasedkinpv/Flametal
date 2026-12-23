@@ -549,7 +549,7 @@ private:
             head = (head + 1) % kSamples;
             count = std::min(count + 1, kSamples);
         }
-        void at(double when, float out[3]) const {  // (count != 0)
+        void at(double when, float out[3]) const {  // An empty trail leaves the caller's position unchanged.
             for (std::size_t n = 0; n < count; ++n) {  // from the newest back
                 const std::size_t i = (head + kSamples - 1 - n) % kSamples;
                 if (t[i] > when && n + 1 < count) continue;
@@ -611,7 +611,7 @@ private:
             const double born = std::floor(clock / life);
             const float age = float(clock - born * life);
             const std::uint32_t seed = job.id * 2246822519u + std::uint32_t(k) * 3266489917u + std::uint32_t(std::int64_t(born)) * 668265263u;
-            float p[3];
+            float p[3] = {at[0], at[1], at[2]};
             trail.at(seconds - double(age), p);
             const float turn = 6.2831853f * hash01(seed), lift = 2.0f * hash01(seed + 1u) - 1.0f, out = glow.moteSpread * l.scale * std::cbrt(hash01(seed + 2u));
             const float flat = std::sqrt(std::max(0.0f, 1.0f - lift * lift));
