@@ -1,0 +1,110 @@
+# Habits: every kind of creature has a comfort of its own (see mods/README.md, "Needs" and "Jobs").
+#
+# 1. A craft it enjoys. The original's records give some jobs a mood value - the Mistress and the
+#    Salamander 10 for training, the Monk 20 for prayer - that the game loads and never reads. This
+#    mod switches it on (value x job_mood_scale comes off every anger each second at that job) and
+#    gives the other craftsmen theirs.
+# 2. A room it visits. Kinds with no craft take a short break every few minutes in a room that suits
+#    them; it calms them. If their keeper could build that room and has none they can reach, they
+#    slowly grow sour (the anger a night in the lair clears).
+
+[policy]
+job_mood_scale = 10               # the Mistress at training: 100 a second (prayer gives 275)
+
+# --- crafts (happy_job<N>_mood: the N-th entry of the kind's own happy list) ---
+[creatures.Mistress]
+happy_job2_mood = 15              # her own turn on the wheel
+[creatures."Unique Mistress"]
+happy_job1_mood = 10              # (the record gives the plain one 10 for training, the unique none)
+happy_job2_mood = 15
+[creatures.Warlock]
+happy_job1_mood = 8               # research
+[creatures."Unique Warlock"]
+happy_job1_mood = 8
+[creatures.Troll]
+happy_job1_mood = 10              # manufacture
+[creatures."Unique Troll"]
+happy_job1_mood = 10
+[creatures."Dark Elf"]
+happy_job1_mood = 8               # guard duty
+[creatures."Unique Dark Elf"]
+happy_job1_mood = 8
+[creatures."Unique Salamander"]
+happy_job1_mood = 10              # training, as the plain one's record has it
+
+# --- visits ---
+[needs.vigil]                     # the Vampire stands among the graves it rose from
+creatures = ["Vampire", "Unique Vampire"]
+room = "Graveyard"
+every_seconds = 420
+stay_seconds = 12
+calm = 3000
+anger_per_turn = 6
+animation = 23                    # praying
+order = 50                        # after the original's four
+
+[needs.devotion]                  # the Dark Angel kneels in the Temple
+creatures = ["Dark Angel", "Unique Dark Angel"]
+room = "Temple"
+every_seconds = 480
+stay_seconds = 10
+calm = 3000
+anger_per_turn = 6
+animation = 23
+order = 51
+
+[needs.ringside]                  # the Black Knight looks in on the Combat Pit
+creatures = ["Black Knight", "Unique Black Knight"]
+room = "Combat Pit"
+every_seconds = 480
+stay_seconds = 10
+calm = 2500
+anger_per_turn = 6
+order = 52
+
+[needs.larder]                    # the Bile Demon makes its rounds of the Hatchery between meals
+creatures = ["Bile Demon", "Unique Bile Demon"]
+room = "Hatchery"
+every_seconds = 360
+stay_seconds = 8
+calm = 2000
+heal_percent = 5
+anger_per_turn = 6
+order = 53
+
+[needs.forge]                     # the Salamander warms itself at the Workshop's fires
+creatures = ["Salamander", "Unique Salamander"]
+room = "Work Shop"
+every_seconds = 420
+stay_seconds = 10
+calm = 1500
+heal_percent = 10
+anger_per_turn = 6
+order = 54
+
+[needs.tables]                    # the Goblin goes to watch the wheels turn
+creatures = ["Goblin", "Unique Goblin"]
+room = "Casino"
+every_seconds = 480
+stay_seconds = 8
+calm = 2000
+anger_per_turn = 6
+order = 55
+
+[needs.hoard]                     # the Rogue counts the keeper's gold
+creatures = ["Rogue", "Unique Rogue"]
+room = "Treasury"
+every_seconds = 360
+stay_seconds = 8
+calm = 2000
+interrupts = ["research", "train", "manufacture", "guard", "pray", "gamble", "sulk", "cheer", "explore"]
+order = 56
+
+[needs.glow]                      # the Firefly comes back to the Heart's light
+creatures = ["Firefly", "Unique Firefly"]
+room = "Dungeon Heart"
+every_seconds = 300
+stay_seconds = 6
+calm = 1500
+interrupts = ["research", "train", "manufacture", "guard", "pray", "gamble", "sulk", "cheer", "explore"]
+order = 57

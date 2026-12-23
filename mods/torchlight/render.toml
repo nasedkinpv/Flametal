@@ -1,0 +1,13 @@
+# Darker dungeon, warmer and larger Keeper hand light.
+[lighting]
+ambient = [0.02, 0.018, 0.016]
+cap_ambient = [0.4, 0.35, 0.3]      # tops still read from above
+
+[lighting.terrain]
+intensity = 0.35
+
+[lighting.hand]
+radius = 3.9
+intensity = 1.4
+height = 1.0
+color = [1.0, 0.7, 0.35]

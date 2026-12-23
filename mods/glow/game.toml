@@ -1,0 +1,51 @@
+# Lights the creatures carry (README: light_color, light_radius, light_height,
+# light_flags, light_strength_percent; 4096 = a tile). The game's own records
+# (Creatures.kwd 0xD94): the Imp's and Dwarf's lanterns, the Firefly's 1.5-tile
+# glow, the Horned Reaper's, the Lord of the Land's, the two princes' and
+# Jack's; the elite Firefly and the Fairy have none. How each is shown on the
+# body - halo, sparks, flicker, shadows - is render.toml's [glow]; with a
+# [glow] entry the light sits on the body's point named there, not at
+# light_height.
+
+[creatures.Firefly]
+light_radius = 12288              # 3 tiles: it flies high, its own 1.5 hardly reaches the floor
+light_strength_percent = 250
+
+[creatures."Unique Firefly"]
+light_color = 0xB060FF            # violet, as it looks
+light_radius = 12288
+light_strength_percent = 250
+light_flags = 0x4                 # it pulses
+
+[creatures.Fairy]
+light_color = 0xC8DCFF
+light_radius = 10240
+light_strength_percent = 200
+
+# Lights for what plainly shines but has none in the game's records (render.toml sets each on its body).
+[creatures.Warlock]                 # his staff's head
+light_color = 0x9070FF
+light_radius = 6144               # 1.5 tiles
+light_strength_percent = 90
+
+[creatures."Unique Warlock"]
+light_color = 0x9070FF
+light_radius = 6144
+light_strength_percent = 90
+
+[creatures.Wizard]                  # the crystal on his staff
+light_color = 0x60FF98
+light_radius = 6144
+light_strength_percent = 90
+
+[creatures.Salamander]              # a creature of the lava: embers under its scales
+light_color = 0xFF6A20
+light_radius = 5120               # 1.25 tiles
+light_strength_percent = 60
+light_flags = 0x2
+
+[creatures."Unique Salamander"]
+light_color = 0xFF6A20
+light_radius = 5120
+light_strength_percent = 60
+light_flags = 0x2

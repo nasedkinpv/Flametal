@@ -1,0 +1,28 @@
+# A new creature (an example of [new_creatures], [new_shots] and
+# [new_creature_spells]; see mods/README.md): the Goblin's record, art and
+# animations under a new name, hitting harder and slower, spitting fire
+# from level 3, three of them for every keeper's portal.
+[new_shots."Fire Spit"]
+base = "Fireball"
+data1 = 120                       # damage
+speed_x4096 = 4915                # 1.2 tiles a turn
+
+[new_creature_spells."Fire Spit"]
+base = "Warlock Fireball"
+shot = "Fire Spit"
+range_x4096 = 12288               # 3 tiles
+
+[new_creatures."Fire Goblin"]
+base = "Goblin"
+title = "Fire Goblin"             # its name in the game
+pool = 3
+melee_damage = 320
+melee_recharge_turns = 8
+hp = 1800
+pay = 120
+spell1 = "Fire Spit"
+spell1_level = 3
+# Its own meshes would go in mods/fire-goblin/Data/Meshes/FireGob*.kmf
+# (the Goblin's names with Gob -> FireGob); those not shipped are the Goblin's.
+art_from = "Gob"
+art_to = "FireGob"

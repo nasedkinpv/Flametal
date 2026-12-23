@@ -1,0 +1,53 @@
+# Depths: the dungeon far down. Almost no light of its own, a cold one where
+# there is; what you see, you see by fire - lava, torches, the hand - and the
+# unexplored lies under a deep, slow mist.
+
+[lighting]
+ambient = [0.014, 0.018, 0.026]     # a breath of cold light, so black is never flat
+cap_ambient = [0.24, 0.25, 0.30]    # the map still reads from above, in moonlight colours
+terrain_ambient_scale = 0.42
+
+[lighting.terrain]                   # the claimed floor's own glow: low, the fires carry the picture
+intensity = 0.38
+
+[lighting.terrain_color]
+4 = [0.13, 0.31, 0.44]               # water: deep and cold
+5 = [1.00, 0.40, 0.07]               # lava: the warmest thing in the dungeon
+
+[lighting.terrain_radius]
+5 = 3.7                              # lava lights the rock well back from its banks
+
+[lighting.terrain_intensity]
+5 = 0.29                             # ... and fades over that distance instead of flooding it
+
+[lighting.torch]                     # torches: fewer lumens of the original's yellow, more of fire
+intensity = 1.6
+radius = 1.25
+tint = [1.0, 0.74, 0.46]
+
+[lighting.hand]                      # the hand carries a lantern
+radius = 3.9
+intensity = 1.5
+height = 1.1
+color = [1.0, 0.72, 0.40]
+
+[backdrop]
+water_alpha = 0.62
+water_tint = [0.72, 0.90, 1.0]
+lava_glow = 1.5
+water_foam = 0.6                     # a little more foam: in this light it is dim
+lava_crust = 0.7                     # a broader cooled crust: black banks round the fire
+
+[fog]
+style = "modern"
+color = [0.028, 0.028, 0.030]        # a very dark grey deep in
+mist = [0.100, 0.100, 0.105]         # ... the mist over it a dark grey: its wisps show as they drift
+wisps = 0.9
+opacity = 1.0
+speed = 0.035
+scale = 0.08                         # broad, slow banks rather than a fine haze
+height = 0.42                        # it stands well over the rock
+layers = 3
+glow = [0.16, 0.075, 0.03]           # the explored edge smoulders
+edge = 0.8
+depth = 2.5

@@ -1,0 +1,160 @@
+# Native renderer settings (lane B). Every key is optional.
+# Load order: this file, then each enabled mod's render.toml (see mods/README.md).
+# Light colours, heights and room ambients come from the original Terrain.kwd;
+# the numbers below are native render policy, not recovered original values.
+
+[lighting]
+enabled = true
+ambient = [0.05, 0.045, 0.04]      # added to every lit surface, 0..1
+cap_ambient = [0.55, 0.5, 0.44]     # block tops (each vertex facing up at the top plane), so the map reads from above as in the original
+terrain_ambient_scale = 0.5         # scales Terrain.kwd ambient_light (rooms)
+keep_hue = true                     # light over 1 dims whole and keeps its colour (many lava lights stay orange);
+                                    # false = each channel clips, as the original (they turn yellow, then white)
+
+[lighting.terrain]                   # one light per lit floor cell (claimed path, rooms...)
+radius = 2.5                         # world units (1 = one cell), max 3.99
+intensity = 0.5                      # light factor one unit away, facing the surface
+color_scale = 1.0
+shadows = false                      # with ray-traced shadows on (Options; off: --no-rt-shadows): fill lights cast too (greys the image); torches and the hand always do
+
+# Per-terrain light colour overrides (Terrain.kwd id -> [r, g, b]). Lava's
+# Terrain.kwd terrain_light is (44, 100, 20), a green that reads wrong for a
+# self-lit orange surface, and water's (100, 44, 250) a violet; these are
+# presentation choices.
+[lighting.terrain_color]
+4 = [0.25, 0.45, 0.6]                # Water: Terrain.kwd (100, 44, 250) floods water and its banks violet
+5 = [0.9, 0.4, 0.1]
+
+# One terrain's own light instead of [lighting.terrain]'s radius / intensity
+# (Terrain.kwd id -> number), e.g. a wider, hotter glow from lava:
+# [lighting.terrain_radius]
+# 5 = 3.2
+# [lighting.terrain_intensity]
+# 5 = 0.8
+
+[lighting.torch]                     # the game's own lights: wall torches, a portal's, spells' and effects'
+intensity = 1.0                      # scales their original intensity
+radius = 1.0                         # scales their original radius (a light's stays under 4)
+tint = [1.0, 1.0, 1.0]               # multiplies their original colour
+
+# Relief: normal maps on the textures named (globs, any case), made from the
+# picture drawn or a pack's <name>_n.png. NATIVE PRESENTATION; mods/relief.
+[relief]
+strength = 0.0                       # 0: off
+cavity = 0.35                        # how much ambient a crevice loses, 0..1
+textures = []
+
+[lighting.hand]                      # Keeper hand light under the cursor
+radius = 3.5
+intensity = 0.9
+height = 1.25                        # above the floor
+color = [1.0, 0.86, 0.62]
+
+# Terrain backdrop: simple geometry for map cells the native Scene does not
+# draw yet (rock caps and walls, floors, liquid beds), so the dungeon around
+# the playable area is visible. Keys are Terrain.kwd ids; texture names are
+# engine cache names without the mip suffix. Solidity comes from Terrain.kwd.
+[backdrop]
+enabled = true
+mip = 0
+bank = "T_Rock_wall"                # wall between ground and water/lava
+modern_liquids = true               # water/lava: world-space, seamless, flowing (DK2LiquidShader.metal); false = flat tiles
+water_alpha = 0.55                  # modern water's opacity at the banks (the bed pieces show through)
+deep_water_alpha = 0.97             # ... rising to this a few tiles out: deep water, darker
+water_tint = [1.0, 1.0, 1.0]        # modern water's colour, multiplied (0..1; its light is [lighting.terrain_color] 4)
+lava_tint = [1.0, 1.0, 1.0]         # modern lava's colour, multiplied (0..1; it stays self-lit)
+lava_glow = 1.0                     # how hot modern lava's cracks burn, 0..2
+water_foam = 0.5                    # foam where modern water meets its bank: 0 none .. 1 a broad, heavy band
+lava_crust = 0.5                    # cooled crust where modern lava meets its bank: 0 none .. 1
+default_solid = { top = "T_Rock_top2", wall = "T_Rock_wall" }   # terrain ids not listed below
+default_open = { floor = "T_Claimed_Path1" }
+
+[backdrop.terrain]
+1  = { top = "T_Impen_Rock", wall = "T_Impen_Rock2" }       # Impenetrable Rock
+2  = { top = "T_Rock_top2", wall = "T_Rock_wall" }           # Rock
+3  = { floor = "T_Rock_Floor2" }                             # Dirt Path
+4  = { floor = "Water0", liquid = true, frames = 32, fps = 10 } # Water: Water0..31 animate (fps is render policy)
+5  = { floor = "Lava0SOLID", liquid = true, emissive = true } # Lava (self-lit)
+6  = { top = "T_Gold_Top", wall = "T_Gold_Wall" }            # Gold
+7  = { top = "T_Gems_Top", wall = "T_Gems_Wall" }            # Gems
+8  = { floor = "T_Claimed_Path1" }                           # Claimed Path
+9  = { top = "T_Claimed_TopGood", wall = "T_Rock_wall2" }    # Reinforced Wall
+10 = { floor = "T_Claimed_Path1" }                           # Treasury
+11 = { floor = "T_Claimed_Path1" }                           # Lair
+12 = { floor = "T_Claimed_Path1" }                           # Portal
+13 = { floor = "T_Claimed_Path1" }                           # Hatchery
+14 = { floor = "T_Claimed_Path1" }                           # Dungeon Heart
+15 = { floor = "T_Claimed_Path1" }                           # Library
+16 = { floor = "T_Claimed_Path1" }                           # Training Room
+17 = { floor = "T_Claimed_Path1" }                           # Wooden Bridge
+18 = { floor = "T_Claimed_Path1" }                           # Guard Room
+19 = { floor = "T_Claimed_Path1" }                           # Work Shop
+20 = { floor = "T_Claimed_Path1" }                           # Prison
+21 = { floor = "T_Claimed_Path1" }                           # Torture Chamber
+22 = { floor = "T_Claimed_Path1" }                           # Temple
+23 = { floor = "T_Claimed_Path1" }                           # Graveyard
+24 = { floor = "T_Claimed_Path1" }                           # Casino
+25 = { floor = "T_Claimed_Path1" }                           # Combat Pit
+26 = { floor = "T_Claimed_Path1" }                           # Stone Bridge
+30 = { top = "T_Impen_Rock", wall = "T_Impen_Rock2" }       # Edge of Map
+27 = { }                                                     # Fog Of War: not drawn
+41 = { floor = "T_Claimed_Path1" }                           # Crypt
+
+[fog]                                # fog of war look
+style = "modern"                     # "modern": plain rock blocks under drifting, softly edged mist
+                                     # "original": the plain rock blocks only, as DKII-DX.exe (mods/classicfog)
+color = [0.020, 0.018, 0.016]        # near black, a touch warm: gloom, not haze
+# mist = [0.05, 0.05, 0.05]          # the drifting layers in their own colour (lighter: their wisps show); unset = color
+wisps = 0.45                         # how far the mist thins between its wisps: 0 even .. 1 clear gaps
+opacity = 0.95
+speed = 0.06                         # mist drift, tiles per second
+scale = 0.22                         # mist texture repeats per tile
+height = 0.12                        # above the block tops, tiles
+layers = 2
+glow = [0.09, 0.06, 0.035]           # a faint ember rim along the explored edge (0 = none)
+edge = 0.4                           # the mist on the first fogged tile: thin, the ground shows through
+depth = 4                            # tiles into the fog until it hides everything
+
+# The ceiling seen through a possessed creature's eyes. The original has one (CBridge 0x43C310 a tile at a
+# time, CPCEngineInterface 0x5A1CA0): a height field in the engine texture "Ceiling" over every open tile,
+# at the blocks' tops along the walls and at every tile's corners, half a tile higher in a tile's middle.
+# NATIVE POLICY: drawn only while the camera is in a body (the original keeps it always, one-sided - unseen
+# from above - so the overhead view is the same either way); it casts no traced shadow; and its shape by
+# default is ours: one vault over open space, higher the farther from a wall - a corridor low, a hall
+# tall, the Dungeon Heart's arches under it (the original's, a tile and a half up at most, cuts through them).
+[ceiling]
+enabled = true                       # false: none (black above the walls, as before 2026-12-22)
+shape = "vault"                      # "vault": ours | "original": every tile its own shallow vault, as decoded
+span = 1.2                           # "vault": tiles from the blocks' tops to its top ...
+reach = 3.0                          # ... which is this many tiles from the nearest wall
+rise = 0.5                           # "original": tiles from the blocks' tops to a tile's middle (the original's)
+repeat = 1.0                         # the texture's repeats a tile (policy: the original's is not decoded)
+texture = "Ceiling"
+
+# The light a creature carries (Creatures.kwd's record: the Imp's and Dwarf's lanterns, the Firefly's
+# glow; a mod's light_* keys) shown as a glow of its body. NATIVE PRESENTATION, mods/glow. Off: the light
+# alone, a patch on the floor. A creature takes part once it has an entry (mods/README.md has every key):
+# [glow.creature."Firefly"]
+# at = [0.0, -0.1, 0.3]            # where on its body: tiles to its right, forward, up from its feet as it stands idle
+# halo = 0.4                       # the halo's radius, tiles
+# emissive = 1.0                   # how brightly its body glows by itself there, fading out `reach` away
+# reach = 0.3
+# flicker = "pulse"                # "steady", "flame", "pulse", "twinkle"
+# motes = 4                        # sparks shed a second
+[glow]
+enabled = false
+halo = 1.0                           # every halo's brightness, multiplied
+motes = 1.0                          # every creature's sparks, multiplied
+shadows = true                       # these lights cast shadows (traced, or the walls' own) where their entry lets them
+
+[audio]                              # how it sounds (the original's samples; native_game/Audio)
+volume = 1.0                         # everything
+speech = 1.0                         # level scripts' voice
+effects = 0.8                        # creatures, rooms, digging, spells
+music = 0.35
+interface = 0.7                      # panel clicks
+hear_tiles = 14                      # effects fade out to this distance from the camera
+music_track = "1"                    # Track_1 or Track_3
+
+[effects]                            # visual effects' look (Effects.kwd particles)
+modern = true                        # soft round sprites fading into the floor, blended ones sorted back to front; false = classic quads

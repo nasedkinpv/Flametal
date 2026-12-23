@@ -1,0 +1,4 @@
+# The fog of war exactly as the original draws it: unexplored tiles are plain
+# rock blocks (the Fog Of War terrain), with no mist over them.
+[fog]
+style = "original"

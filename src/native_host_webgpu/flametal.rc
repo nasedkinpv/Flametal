@@ -1,0 +1,4 @@
+// The program's resources on Windows. The icon (src/icon/windows/flametal.ico, made from dk2.icon by
+// tools/icon/make_icons.py) is the first and only icon here: the one Explorer and the taskbar show
+// for the file, and the one SDL gives the window when no other is set.
+1 ICON "flametal.ico"

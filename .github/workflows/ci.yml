@@ -1,0 +1,122 @@
+# Build and package; no deployment. Run only checks that need no commercial game data.
+name: build
+permissions:
+  contents: read
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+
+env:
+  # A tag's name, else dev-<commit>: the packages' version.
+  VERSION: ${{ github.ref_type == 'tag' && github.ref_name || format('dev-{0}', github.sha) }}
+
+jobs:
+  linux:
+    # Ubuntu 24.04: the release runs on glibc 2.38 and newer; SDL3 built from its source there.
+    # x86_64 and arm64 (Asahi Linux on Apple silicon, ARM boards with Vulkan).
+    strategy:
+      matrix:
+        runner: [ubuntu-latest, ubuntu-24.04-arm]
+    runs-on: ${{ matrix.runner }}
+    container: ubuntu:24.04
+    steps:
+      - name: tools
+        run: |
+          apt-get update -qq
+          DEBIAN_FRONTEND=noninteractive apt-get install -y -qq python3 clang cmake ninja-build git curl ca-certificates unzip \
+            libx11-dev libxext-dev libxrandr-dev libxcursor-dev libxfixes-dev libxi-dev libxss-dev libxtst-dev \
+            libxkbcommon-dev libwayland-dev wayland-protocols libdecor-0-dev libegl-dev libgl-dev libpulse-dev \
+            libpipewire-0.3-dev libasound2-dev libdbus-1-dev libudev-dev libdrm-dev libgbm-dev >/dev/null
+      - uses: actions/checkout@v5
+      - uses: actions/cache@v4
+        with:
+          path: .cache/deps
+          key: deps-linux-${{ matrix.runner }}-${{ hashFiles('tools/native/fetch_wgpu.sh', 'tools/native/build_sdl3.sh') }}
+      - name: core and checks
+        run: |
+          CC=clang CXX=clang++ cmake -S src/native_game -B build/native-game-release -G Ninja -DCMAKE_BUILD_TYPE=Release
+          cmake --build build/native-game-release --target game_core_check session_check net_check net_session_check model_mods_check dk2map_native
+          build/native-game-release/model_mods_check mods
+          python3 tools/mods_list.py --check
+          python3 tools/check_docs.py
+      - name: SDL3 + WebGPU player
+        run: |
+          tools/native/build_sdl3.sh
+          CMAKE_PREFIX_PATH=$PWD/.cache/deps/sdl3-install tools/native/build_webgpu.sh
+          tools/native/package.sh linux "$VERSION"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: linux-${{ matrix.runner }}
+          path: dist/*.tar.gz
+
+  gcc:
+    # The core and its checks with GCC (Ubuntu 24.04's 13): distributions build with it.
+    runs-on: ubuntu-latest
+    container: ubuntu:24.04
+    steps:
+      - run: apt-get update -qq && DEBIAN_FRONTEND=noninteractive apt-get install -y -qq g++ cmake ninja-build git >/dev/null
+      - uses: actions/checkout@v5
+      - run: |
+          CC=gcc CXX=g++ cmake -S src/native_game -B build/native-game-gcc -G Ninja -DCMAKE_BUILD_TYPE=Release
+          cmake --build build/native-game-gcc --target game_core_check session_check game_ai_match net_check net_session_check
+
+  windows:
+    # Cross-built on Linux, as locally (cmake/toolchain-mingw64.cmake).
+    runs-on: ubuntu-latest
+    container: archlinux:latest
+    steps:
+      - run: pacman -Syu --noconfirm --needed clang cmake ninja mingw-w64-gcc git curl unzip
+      - uses: actions/checkout@v5
+      - uses: actions/cache@v4
+        with:
+          path: .cache/deps
+          key: deps-windows-${{ hashFiles('tools/native/fetch_windows_deps.sh') }}
+      - run: tools/native/fetch_windows_deps.sh
+      - run: |
+          cmake -S src/native_host_webgpu -B build/native-webgpu-windows -G Ninja -DCMAKE_BUILD_TYPE=Release \
+                -DCMAKE_TOOLCHAIN_FILE=$PWD/cmake/toolchain-mingw64.cmake
+          cmake --build build/native-webgpu-windows --target native_play_webgpu
+          tools/native/package.sh windows "$VERSION"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows
+          path: dist/*.zip
+
+  web:
+    # The browser build (Emscripten from Arch; its SDL3 and Emdawnwebgpu ports fetched by emcc).
+    runs-on: ubuntu-latest
+    container: archlinux:latest
+    steps:
+      - run: pacman -Syu --noconfirm --needed emscripten cmake ninja git python
+      - uses: actions/checkout@v5
+      - run: |
+          tools/native/build_web.sh
+          tools/native/package.sh web "$VERSION"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: web
+          path: dist/*.zip
+
+  apple:
+    # Metal 4 needs the macOS/iPadOS 26 SDKs (Xcode 26). On tags and by hand only.
+    if: github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/')
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@v5
+      - name: Mac app and checks
+        run: |
+          tools/native/build.zsh
+          tools/native/package.sh macos "$VERSION"
+      - name: iPad app (unsigned)
+        run: |
+          cmake -S src/native_host -B build/native-ios -G Xcode -DCMAKE_SYSTEM_NAME=iOS -DCMAKE_OSX_DEPLOYMENT_TARGET=26.0 \
+                -DCMAKE_OSX_ARCHITECTURES=arm64
+          xcodebuild -project build/native-ios/dk2_native_host.xcodeproj -target DK2iPad -configuration Release \
+                     -sdk iphoneos CODE_SIGNING_ALLOWED=NO build -quiet
+      - uses: actions/upload-artifact@v4
+        with:
+          name: macos
+          path: dist/*.zip

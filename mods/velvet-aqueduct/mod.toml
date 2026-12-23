@@ -1,0 +1,4 @@
+title = "The Velvet Aqueduct"
+description = "A three-keeper skirmish in the rock: three hearts, a 5x5 bath of yours, everything else dug and built. The drowned guard island, a giant by the lava and the southern aqueduct between the other houses. Turns on Bathhouse and Strip Club."
+kind = "maps"
+requires = ["bathhouse", "stripclub"]

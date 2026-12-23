@@ -1,0 +1,111 @@
+# How the creatures' lights are shown ([glow]: config/native-render.toml, mods/README.md). The lights themselves
+# are game.toml's. `at`: tiles to its right, forward and up from its feet as it stands idle - the nearest point
+# of its model there carries the light through its moves (DK2_GLOW_TRACE=1 prints the model's box and the point).
+
+[glow]
+enabled = true
+halo = 0.65                       # every halo and spark dimmer than its entry says (the owner: too bright)
+
+[glow.creature.Firefly]
+at = [0.0, -0.2, 0.33]
+halo = 0.4
+emissive = 0.84
+reach = 0.3
+flicker = "pulse"
+motes = 3
+
+[glow.creature."Unique Firefly"]
+at = [0.0, -0.2, 0.33]
+halo = 0.45
+emissive = 0.84
+reach = 0.3
+flicker = "pulse"
+motes = 5
+
+[glow.creature.Fairy]
+at = [0.0, 0.1, 0.55]
+halo = 0.45
+core = 0.07
+brightness = 0.7
+emissive = 0.24
+reach = 0.45
+flicker = "twinkle"
+motes = 8
+
+[glow.creature.Warlock]
+at = [0.17, 0.12, 0.3]
+halo = 0.25
+reach = 0.12
+emissive = 0.7
+flicker = "twinkle"
+motes = 2
+
+[glow.creature."Unique Warlock"]
+at = [0.17, 0.12, 0.3]
+halo = 0.25
+reach = 0.12
+emissive = 0.7
+flicker = "twinkle"
+motes = 2
+
+[glow.creature.Wizard]
+at = [0.22, 0.1, 0.1]
+halo = 0.25
+reach = 0.12
+emissive = 0.7
+flicker = "twinkle"
+motes = 2
+
+[glow.creature.Salamander]
+at = [0.0, 0.15, 0.2]
+halo = 0.35
+brightness = 0.6
+core = 0.0
+reach = 0.45
+emissive = 0.35
+flicker = "flame"
+motes = 2
+mote_rise = 0.25
+
+[glow.creature."Unique Salamander"]
+at = [0.0, 0.15, 0.2]
+halo = 0.35
+brightness = 0.6
+core = 0.0
+reach = 0.45
+emissive = 0.35
+flicker = "flame"
+motes = 2
+mote_rise = 0.25
+
+[glow.creature.Horny]
+at = [0.0, 0.05, 0.6]
+halo = 0.55
+brightness = 0.9
+core = 0.0
+reach = 0.5
+emissive = 0.24
+flicker = "flame"
+motes = 4
+mote_rise = 0.3
+color = [1.0, 0.45, 0.15]
+
+[glow.creature.Dragon]
+at = [0.0, 0.6, 0.35]
+halo = 0.35
+brightness = 0.7
+core = 0.0
+reach = 0.35
+emissive = 0.28
+flicker = "flame"
+motes = 3
+mote_rise = 0.3
+
+[glow.creature."Plague Doctor"]
+at = [-0.27, 0.1, 0.22]
+halo = 0.25
+reach = 0.12
+emissive = 0.7
+flicker = "flame"
+motes = 3
+mote_rise = 0.15

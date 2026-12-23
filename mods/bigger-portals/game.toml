@@ -1,0 +1,6 @@
+# Bigger Portals: how many creatures the portals bring a keeper (those that came through them; the
+# rest - converted, summoned, found - do not count). The game's: 15 for the first portal, 5 for each
+# more. Twice that here, for big dungeons full of rooms.
+[variables]
+CREATURES_SUPPORTED_BY_FIRST_PORTAL = 30
+CREATURES_SUPPORTED_PER_ADDITIONAL_PORTAL = 10

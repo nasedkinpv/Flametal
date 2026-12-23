@@ -1,0 +1,82 @@
+# The Plague Doctor: a new creature with a skinned model of its own (mods/MODELS.md;
+# README.md here has its choices). The Warlock's record under a new name - its record, its moves'
+# timing and paces - drawn by Data/Models/plague-doctor.glb: "Plague Doctor" by BeardenInc (CC BY 4.0,
+# CREDITS.md), as tall as the Warlock, its own idle and 21 moves from Quaternius' Universal Animation Libraries
+# 1 and 2 (CC0) made by tools/models/retarget_ual.py from source/moves.py.
+#
+# What it is: a support caster of the middle rank. It tends its own side - a Remedy for the wounded in a
+# fight, and a little health for whoever stands near it - and brings sickness to the other: a vial of
+# plague that poisons, and later a cloud of miasma. A physician: it studies in the Library, brews in the
+# Workshop and trains a little; it will not torture. It comes to a keeper with a Library of nine tiles and
+# a Graveyard - where the dead are, the plague doctor follows.
+
+# Its first spell: a vial of plague. The Maiden's poison spit, thrown a little faster, with a green trail and a
+# puff of gas; the poison is the creature spell's numbers: data2 a turn (4 a second) for data1 turns.
+[new_shots."Plague Vial"]
+base = "Maiden Poison Spit"
+speed_x4096 = 2867                # 0.7 tiles a turn (the spit's 0.5)
+fly_effect = 66                   # Effects.kwd: the Bile Demon's green trail (the spit's is pale) ...
+hit_effect = 65                   # ... and a puff of bile gas where it breaks
+
+[new_creature_spells."Plague Vial"]
+base = "Maiden Poison Spit"
+shot = "Plague Vial"
+data1 = 100                       # turns: 25 seconds ...
+data2 = 8                         # ... of 8 a turn, 32 a second: 800 in all (the Maiden's 2000 in 50 s)
+range_x4096 = 16384               # 4 tiles
+recharge_x4096 = 24576            # 6 seconds
+
+# Its second: a remedy for a wounded creature of its own side in a fight - the Warlock's heal, weaker
+# and slower (the Warlock heals 3000 every 2.5 s), but from further off.
+[new_creature_spells."Remedy"]
+base = "Warlock Heal Creature"
+data1 = 1500                      # health
+range_x4096 = 16384               # 4 tiles
+recharge_x4096 = 16384            # 4 seconds
+
+# Its third: miasma. The Bile Demon's gas missile, whose cloud (Gas Missile Cloud) does data1 a turn
+# to all in data2 tiles, fading to its edge, for five turns.
+[new_creature_spells."Miasma"]
+base = "Gas Missile"
+data1 = 80
+data2 = 2                         # tiles (the Bile Demon's 1)
+range_x4096 = 16384               # 4 tiles
+recharge_x4096 = 49152            # 12 seconds
+
+[new_creatures."Plague Doctor"]
+base = "Warlock"
+title = "Plague Doctor"
+pool = 2                          # two in every keeper's creature pool
+model = "plague-doctor"           # Data/Models/plague-doctor.glb
+portrait = "gui\\creatures\\evil\\plague-doctor-bg"   # textures/gui_creatures_evil_plague-doctor-bg.png (the tall card)
+icon = "gui\\creatures\\evil\\plague-doctor"         # textures/gui_creatures_evil_plague-doctor.png (the square)
+sound = "CREATURE_WIZARD"         # its voice: the Wizard's, an old scholar's (the Warlock's is a cackle)
+attraction = [["Graveyard", 1], ["Library", 9]]      # both wanted; the Graveyard its favourite (the Warlock's is the Library)
+# Numbers against the Warlock's (level 1; levels 2-10 scale them as every creature's):
+hp = 1300                         # 1000: leather, a mask and a hard life
+melee_damage = 150                # 130: its staff
+melee_recharge_turns = 8          # 9
+pay = 650                         # 600
+fear = 75                         # 50: it walks among the dying
+threat = 30                       # 20
+research_per_second = 4           # 5: a physician, not a scholar
+manufacture_per_second = 30       # 0: it brews (a Troll makes 60, a Bile Demon 50)
+happy_jobs = [[3, 55], [5, 30], [4, 15]]   # research 55%, manufacture 30%, training 15% (the Warlock: 80, 0, 10, prayer 10)
+hate_job1 = 7                     # set down in a Torture Chamber, it will not torture (the Warlock refuses manufacture)
+hate_job2 = 0
+spell1 = "Plague Vial"
+spell1_level = 1
+spell2 = "Remedy"
+spell2_level = 3
+spell3 = "Miasma"
+spell3_level = 6
+# A healer's presence (a native aura, mods/README.md): its keeper's creatures within two tiles of it, up and
+# free, mend 8 health a second - a lair heals 100.
+aura_tiles = 2
+aura_heal = 8
+# The censer in its hand smokes with a sickly light (as the Imp's lantern: Creatures.kwd 0xD94).
+light_color = 0x9CE070
+light_radius = 6144               # 1.5 tiles
+light_height = 1843               # 0.45 tiles up (its censer)
+light_flags = 2                   # flickering
+light_strength_percent = 70

@@ -1,0 +1,3 @@
+# Game-derived development files. Exclude from packages on every platform and from source exports.
+# One path relative to the repository root per line.
+mods/stripclub/Data/Meshes/MIS_PoleDance.kmf

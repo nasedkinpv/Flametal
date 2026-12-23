@@ -1,0 +1,6 @@
+[policy]
+fix_web_speed = 0
+fix_backstab_angle = 0
+fix_manufacture_slot = 0
+fix_area_damage = 0
+fix_vampire_crypt = 0

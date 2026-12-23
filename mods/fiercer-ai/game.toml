@@ -1,0 +1,7 @@
+# Computer keepers attack sooner and more often in skirmish, at every
+# difficulty: fewer fighters are enough, a lower level, half the pause.
+[ai."*"]
+min_creatures_to_attack = 4
+attack_skill_level = 3
+attack_cooldown = 45
+attack_superiority = 80

@@ -1,0 +1,49 @@
+# The smallest useful skirmish: two keepers, a neutral portal between them, gold near each.
+# Copy it, rename `name`, redraw `grid`. Coordinates are zero-based (x east, y south).
+format = "flametal-skirmish-1"
+name = "Duel"
+keepers = [["West", 5000], ["East", 5000]]   # players 3 (you) and 4
+route = [[[10,10],[16,10],[22,10]]]           # checked walkable: heart to portal to the other heart
+spawns = [
+  ["Imp",3,2,6,1], ["Imp",3,3,6,1], ["Imp",3,4,6,1], ["Imp",3,5,6,1],
+  ["Imp",4,27,6,1], ["Imp",4,28,6,1], ["Imp",4,29,6,1], ["Imp",4,30,6,1],
+]
+pools = [
+  ["Goblin",3,12], ["Warlock",3,6], ["Troll",3,6], ["Bile Demon",3,4],
+  ["Goblin",4,12], ["Warlock",4,6], ["Troll",4,6], ["Bile Demon",4,4],
+]
+grid = '''
+XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX
+X###############################X
+X##gggg###################gggg##X
+X##gggg########***########gggg##X
+X##############***##############X
+X###############################X
+X#111111111###########222222222#X
+X#111111111###########222222222#X
+X#11HHHHH11###########22hhhhh22#X
+X#11HHHHH11####eee####22hhhhh22#X
+X#11HHHHH11....eee....22hhhhh22#X
+X#11HHHHH11####eee####22hhhhh22#X
+X#11HHHHH11###########22hhhhh22#X
+X#111111111###########222222222#X
+X#111111111###########222222222#X
+X###############################X
+X###############################X
+X##gggg###################gggg##X
+X##gggg###################gggg##X
+X###############################X
+XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX
+'''
+
+[legend]
+"X" = ["Edge of Map",0]
+"#" = ["Rock",0]
+"." = ["Dirt Path",0]
+"g" = ["Gold",0]
+"*" = ["Gems",0]
+"e" = ["Portal",2]
+"1" = ["Claimed Path",3]
+"H" = ["Dungeon Heart",3]
+"2" = ["Claimed Path",4]
+"h" = ["Dungeon Heart",4]

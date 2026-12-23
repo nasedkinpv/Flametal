@@ -1,0 +1,3 @@
+title = "Debug panel"
+description = "A Debug tab in the panel for testing mods: spawn any creature, gold, full mana, levels, the whole map."
+kind = "gameplay"

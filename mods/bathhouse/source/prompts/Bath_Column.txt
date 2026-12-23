@@ -1,0 +1,1 @@
+Seamless tileable texture, flat front orthographic view of a fluted white marble column surface: vertical flutes evenly spaced across the full width, warm cream marble with faint grey veins, even lighting with no shading gradient across the width, no perspective, square, game texture.

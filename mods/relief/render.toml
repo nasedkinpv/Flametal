@@ -1,0 +1,42 @@
+# Normal maps on the dungeon's walls and floors (README: [relief]). Made at
+# load from the picture drawn - the game's or an HD pack's - or a pack's own
+# <name>_n.png; a pack's <name>_s.png is its gloss mask (else the picture's
+# brightness).
+[relief]
+strength = 1.5                    # how far the bumps bend the light (0: off)
+cavity = 0.5                      # how much light a crevice loses
+gloss = 0.0                       # highlights: none but the groups'
+shininess = 32
+textures = ["t_*", "brick*", "*floor*", "*flr*", "*wall*", "herofloor*", "herowall*", "3dfe_*",
+            "pitfloor", "plaster*", "slab*", "rock *", "crypt*", "dheart*", "d heart*", "ceiling*"]
+
+# Unworked rock and earth seen from above: lit from overhead, they want more.
+[[relief.group]]
+textures = ["t_rock_top*", "t_impen_rock*"]
+strength = 2.5
+
+# Gold glints its own colour, gems sharper; the heart's stone a little.
+# (Seen from above at a slant under lights from above: a broad highlight
+# reaches flat ground, a narrow one only the bumps.)
+[[relief.group]]
+textures = ["t_gold*"]
+gloss = 4
+shininess = 12
+metal = true
+
+[[relief.group]]
+textures = ["t_gems*"]
+gloss = 4
+shininess = 24
+metal = true
+
+[[relief.group]]
+textures = ["dheart*", "d heart*"]
+gloss = 0.15
+shininess = 24
+
+# Polished floors (their gloss masks from a pack: the claimed tiles' gem, worn stone): a little.
+[[relief.group]]
+textures = ["t_claimed_path*", "herofloor*", "treasure floor*", "prison_floor*"]
+gloss = 0.3
+shininess = 24

@@ -1,0 +1,13 @@
+# Creature shots fly twice as fast and hit a little wider (an example of
+# [shots.*] and [policy]; see mods/README.md).
+[shots.Fireball]
+speed_x4096 = 7372
+
+[shots.Arrow]
+speed_x4096 = 9830
+
+[shots.Knives]
+speed_x4096 = 9830
+
+[policy]
+shot_hit_radius_x4096 = 1536

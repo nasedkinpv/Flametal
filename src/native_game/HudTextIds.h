@@ -1,0 +1,92 @@
+#pragma once
+
+#include <cstdint>
+
+// Original Text.str indices used by the native HUD. Fields in the KWD
+// records that point into this bank are decoded at their call sites.
+namespace native_game::HudText {
+inline constexpr std::uint32_t kTimeTaken = 1410;
+inline constexpr std::uint32_t kGoldMined = 1411;
+inline constexpr std::uint32_t kEnemyCreaturesKilled = 1413;
+inline constexpr std::uint32_t kCreaturesConverted = 1429;
+inline constexpr std::uint32_t kKeepersVanquished = 1508;
+inline constexpr std::uint32_t kHeroesDestroyed = 1509;
+inline constexpr std::uint32_t kRoomsCaptured = 1510;
+inline constexpr std::uint32_t kLandOwned = 1511;
+inline constexpr std::uint32_t kManaStored = 1512;
+inline constexpr std::uint32_t kItemsManufactured = 1513;
+inline constexpr std::uint32_t kCreaturesCommanded = 1514;
+inline constexpr std::uint32_t kCreatureTraining = 1515;
+inline constexpr std::uint32_t kSpecialsFound = 1638;
+inline constexpr std::uint32_t kPlayerInfoFirstColumn = 1518;
+inline constexpr std::uint32_t kEvilRating = 1641;
+inline constexpr std::uint32_t kKeeperLabel = 2121;  // "Keeper": one string, the keeper's number after it
+inline constexpr std::uint32_t kBattleTooltip = 2166;
+inline constexpr std::uint32_t kAlarmTooltip = 2780;
+inline constexpr std::uint32_t kCreatureViewAll = 2316;
+inline constexpr std::uint32_t kCreatureViewJobs = 2318;
+inline constexpr std::uint32_t kCreatureViewCombat = 2320;
+inline constexpr std::uint32_t kCreatureViewMood = 2322;
+inline constexpr std::uint32_t kDungeonHeartDescription = 2579;
+inline constexpr std::uint32_t kOutOfAction = 2596;
+inline constexpr std::uint32_t kStunned = 2597;
+inline constexpr std::uint32_t kIdle = 2599;
+inline constexpr std::uint32_t kDigging = 2600;
+inline constexpr std::uint32_t kClaiming = 2601;
+inline constexpr std::uint32_t kReinforcing = 2603;
+inline constexpr std::uint32_t kRepairing = 2604;
+inline constexpr std::uint32_t kMining = 2605;
+inline constexpr std::uint32_t kCollectingGold = 2606;
+inline constexpr std::uint32_t kBankingGold = 2607;
+inline constexpr std::uint32_t kCollectingItem = 2608;
+inline constexpr std::uint32_t kFetchingCrate = 2612;
+inline constexpr std::uint32_t kDeliveringCrate = 2613;
+inline constexpr std::uint32_t kCollectingBodies = 2618;
+inline constexpr std::uint32_t kFetchingCaptive = 2621;
+inline constexpr std::uint32_t kDeliveringCaptive = 2622;
+inline constexpr std::uint32_t kManufacturing = 2624;
+inline constexpr std::uint32_t kResearching = 2625;
+inline constexpr std::uint32_t kLookingForLair = 2626;
+inline constexpr std::uint32_t kMakingHome = 2627;
+inline constexpr std::uint32_t kWandering = 2628;
+inline constexpr std::uint32_t kEating = 2630;
+inline constexpr std::uint32_t kGoingForFood = 2631;
+inline constexpr std::uint32_t kPraying = 2632;
+inline constexpr std::uint32_t kTraining = 2633;
+inline constexpr std::uint32_t kTorturing = 2634;
+inline constexpr std::uint32_t kBeingTortured = 2635;
+inline constexpr std::uint32_t kFreeingComrades = 2636;
+inline constexpr std::uint32_t kPitFighting = 2637;
+inline constexpr std::uint32_t kGambling = 2640;
+inline constexpr std::uint32_t kStealing = 2642;
+inline constexpr std::uint32_t kEscaping = 2643;
+inline constexpr std::uint32_t kAttackingRoom = 2644;
+inline constexpr std::uint32_t kAttackingHeart = 2645;
+inline constexpr std::uint32_t kAttackingWall = 2646;
+inline constexpr std::uint32_t kCallToArms = 2648;
+inline constexpr std::uint32_t kLeaving = 2649;
+inline constexpr std::uint32_t kLookingForBattle = 2650;
+inline constexpr std::uint32_t kAdvancing = 2651;
+inline constexpr std::uint32_t kDisarming = 2653;
+inline constexpr std::uint32_t kIncapacitated = 2655;
+inline constexpr std::uint32_t kFrozen = 2656;
+inline constexpr std::uint32_t kFleeing = 2658;
+inline constexpr std::uint32_t kExploring = 2659;
+inline constexpr std::uint32_t kGuarding = 2661;
+inline constexpr std::uint32_t kPatrolling = 2662;
+inline constexpr std::uint32_t kCollectingPay = 2669;
+inline constexpr std::uint32_t kGoingToBed = 2671;
+inline constexpr std::uint32_t kSleeping = 2672;
+inline constexpr std::uint32_t kSulking = 2673;
+inline constexpr std::uint32_t kHeldCaptive = 2674;
+inline constexpr std::uint32_t kCheering = 2638;
+inline constexpr std::uint32_t kCelebrating = 2654;
+inline constexpr std::uint32_t kReportingDanger = 2665;
+inline constexpr std::uint32_t kEngagingInBattle = 2787;
+inline constexpr std::uint32_t kRankFirst = 2895;
+inline constexpr std::uint32_t kRank2 = 2896;
+inline constexpr std::uint32_t kRank3 = 2897;
+inline constexpr std::uint32_t kRank4 = 2898;
+inline constexpr std::uint32_t kRank5 = 2899;
+inline constexpr std::uint32_t kRank6 = 2900;
+}  // namespace native_game::HudText

@@ -1,0 +1,10 @@
+# A faction (mods/README.md, "Factions"): picked for a keeper in the skirmish set-up.
+# The heroes' own keeper: its portal brings only these (with the rooms each wants - a Knight
+# needs a Combat Pit), and it builds none of the dark rooms. Its workers are still Imps.
+
+[factions.Heroes]
+title = "Heroes"
+creatures = [["Dwarf", 12], ["Guard", 10], ["Elven Archer", 10], ["Knight", 10], ["Wizard", 8],
+             ["Thief", 8], ["Monk", 8], ["Fairy", 8], ["Giant", 6]]
+rooms = ["Dungeon Heart", "Portal", "Treasury", "Lair", "Hatchery", "Library", "Training Room",
+         "Work Shop", "Guard Room", "Prison", "Temple", "Combat Pit", "Wooden Bridge", "Stone Bridge"]

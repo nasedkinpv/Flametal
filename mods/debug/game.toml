@@ -1,0 +1,11 @@
+# The Debug tab (src/native_game/DebugTab.h): a tab of the panel like any a mod adds, its items
+# the "debug:*" selector - the debug buttons and every creature kind, a mod's too.
+#   gold +10000 (what the stores cannot hold lies in piles by the heart), the treasuries filled,
+#   full mana, every creature of the keeper one level up, the whole map revealed;
+#   a creature's card spawns one for the keeper on the open tile nearest the view's centre.
+# Each goes to the simulation as a command, as the player's own do: a save keeps and replays them.
+
+[[hud.tab]]
+key = "debug"
+title = "Debug"                   # no icon: the tab shows its title
+items = ["debug:*"]

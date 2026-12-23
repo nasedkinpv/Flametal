@@ -1,0 +1,50 @@
+# A small level for looking at the relief mod: your heart on claimed floor among pillars and seams
+# of gold and gems, rock and impenetrable rock, reinforced walls with their torches. The other
+# keeper is walled off far east. Hand-made; build: see ../README.md.
+format = "flametal-skirmish-1"
+name = "ReliefGallery"
+keepers = [["Gallery", 50000], ["Away", 1000]]
+spawns = [
+  ["Imp",3,13,8,1], ["Imp",3,16,8,1], ["Firefly",3,10,12,3], ["Fairy",3,20,12,3],
+  ["Imp",4,31,9,1],
+]
+pools = []
+grid = '''
+XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX
+X######################################X
+XWWWWWgggWWWWWWWWW***WWWWWWW###########X
+XW1111111111111111111111111W###########X
+XW1111111111111111111111111W###########X
+XW11gg111**11111111g111*111W###########X
+XW11gg111**1111111111111111W###########X
+XW1111111111111111111111111W###########X
+XW1111111111111111111111111W###########X
+XW1111111111111111111111111W###2222222#X
+XW1111111111HHHHH1111111111W###2hhhhh2#X
+XW111#111111HHHHH111111I111W###2hhhhh2#X
+XW1111111111HHHHH1111111111W###2hhhhh2#X
+XW1111111111HHHHH1111111111W###2hhhhh2#X
+XW1111111111HHHHH1111111111W###2hhhhh2#X
+XW1111111111111111111111111W###2222222#X
+XW1111111111111111111111111W###########X
+XW11**1111111111111gg111111W###########X
+XW11**111g111111111gg11*111W###########X
+XW1111111111111111111111111W###########X
+XW1111111111111111111111111W###########X
+XW1111111111111111111111111W###########X
+XWWWWW***WWWWWWWWWgggWWWWWWW###########X
+X######################################X
+XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX
+'''
+
+[legend]
+"X" = ["Edge of Map",0]
+"#" = ["Rock",0]
+"I" = ["Impenetrable Rock",0]
+"g" = ["Gold",0]
+"*" = ["Gems",0]
+"1" = ["Claimed Path",3]
+"W" = ["Reinforced Wall",3]
+"H" = ["Dungeon Heart",3]
+"2" = ["Claimed Path",4]
+"h" = ["Dungeon Heart",4]

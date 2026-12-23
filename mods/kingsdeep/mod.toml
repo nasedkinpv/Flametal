@@ -1,0 +1,4 @@
+title = "Kingsdeep"
+description = "A long skirmish for you and one ally: dig and build from a bare heart, find the secrets of the deep, and break King Reginald's citadel in the north. Set yourself and House Ashen to the same team."
+kind = "maps"
+requires = ["bathhouse", "stripclub"]

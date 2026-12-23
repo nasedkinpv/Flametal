@@ -1,0 +1,19 @@
+# How mods/plague-doctor is built: python3 tools/models/build_mod.py plague-doctor
+# (stages and placeholders: the head of tools/models/build_mod.py; the inputs: inputs.toml)
+
+[[stage]]
+stage = "prepare"
+run = """prepare_model.py {doctor} {work}/base.glb --remove Object_8 --action idle --height 0.70 --brighten 1.4
+         --robe b_Pelvis_03,b_Leg_rIGHT_Upper_07,b_Leg_Left_Upper_04,0.44,0.14,0.75 --base-only 1"""
+
+[[stage]]
+stage = "moves"
+run = "retarget_ual.py {work}/base.glb {mod}/source/moves.py {work}/moves.glb --library ual={ual} --library ual2={ual2}"
+
+[[stage]]
+stage = "maps"
+run = "model_maps.py {work}/moves.glb {model} --vertex-ao {ao}"
+
+[[stage]]
+stage = "check"
+run = "check_moves.py {model} --once die,cast,fall_back,get_up"

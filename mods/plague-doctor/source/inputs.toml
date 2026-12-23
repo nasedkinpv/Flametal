@@ -1,0 +1,40 @@
+# The original files mods/plague-doctor is built from (tools/models/build_mod.py checks each one's sha256).
+
+[[input]]
+key = "doctor"
+name = "Plague Doctor"
+file = "plague_doctor.zip"
+origin = "https://sketchfab.com/3d-models/plague-doctor-41f7a1dfd6984135b876f334908e3ca4"
+licence = "CC BY 4.0"
+sha256 = "725f1ea757638ba4efb103185b28eec10f639c3be94244f69cd5628de8347594"
+used_for = "model"
+member = "scene.gltf"
+
+[[input]]
+key = "ual"
+name = "Universal Animation Library"
+file = "ual.zip"
+origin = "https://quaternius.com/packs/universalanimationlibrary.html"
+licence = "CC0"
+sha256 = "18ff1a7215f4852b320203e8aaf02a1578b5c8eef9027fbaedfcedc7b85a3ac2"
+used_for = "clips"
+member = "Animation Library[Standard]/Godot/AnimationLibrary_Godot_Standard.glb"
+
+[[input]]
+key = "ual2"
+name = "Universal Animation Library 2"
+file = "ual2.zip"
+origin = "https://opengameart.org/content/universal-animation-library-2"
+licence = "CC0"
+sha256 = "ec0e40d6d78fe9aaad59e322f40865a8675c22f0745e291622e54520391a9217"
+used_for = "clips"
+member = "Universal Animation Library 2 [Standard]/Unreal-Godot/UAL2_Standard.glb"
+
+[[input]]
+key = "ao"
+name = "Plague Doctor"
+file = "ao_plague-doctor.json"
+origin = "baked from the model by tools/models/bake_ao.py --vertex 1 --samples 64 (8f404eba); kept, a bake is not bit-identical across machines"
+licence = "derived from the model"
+sha256 = "2832f76ba5a0e6d6c11f322fa737a8f26323d1346ee2d7ef7570ce287616d43b"
+used_for = "map"

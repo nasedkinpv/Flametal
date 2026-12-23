@@ -1,0 +1,44 @@
+# The Bathhouse: a new room (mods/README.md, "New rooms") and the need that fills it.
+# It is laid out as the Temple it is made from, with pieces of its own - a Roman bath: marble
+# floor and coping, columns round a warm pool over a mosaic, red fresco walls with niches - and a
+# terrain of its own, so the game tells the two apart. Nothing of the Temple's own goes with it:
+# no prayer, no mana, no sacrifices.
+#
+# Every creature of a keeper who has one goes there every six minutes or so, soaks a quarter of a
+# minute, is mended a quarter of its health and comes out calmer. A keeper who could build one
+# and has none finds his creatures slowly souring.
+
+[new_rooms.Bathhouse]
+base = "Temple"
+title = "Bathhouse"
+cost = 250                        # gold a tile (the Temple: 3000)
+icon = "gui\\rooms\\bathhouse"    # textures/gui_rooms_bathhouse.png
+art_from = "TEMPLE"               # its pieces are BATHHOUSE<n>: Data/Meshes/BATHHOUSE<n>.kmf in this mod,
+art_to = "BATHHOUSE"              # made by source/make.zsh (a Roman bath)
+drop = 0                          # a creature set down there just stands (the Temple's own: it prays)
+lodging = 0                       # it draws no creatures through the portal
+wade_percent = 45                 # in the pool they stand on its bottom (0.45 of a tile down), waist-deep
+ambience_seconds = 0              # (the Temple's own pool mist and bubbles: its mist textures are missing, its bubbles a big glint - left off)
+ritual_object = "Bath Fountain"   # where a 5x5 Temple raises its hand, a fountain stands in the pool
+ritual_effect = "Workshop Steam"  # ... steaming (an Effects.kwd name)
+ritual_effects_per_second = 1     # a thin plume (more and it piles up white)
+
+[needs.bath]
+room = "Bathhouse"
+every_seconds = 360
+stay_seconds = 15
+heal_percent = 25
+calm = 2500
+anger_per_turn = 8                # while it is due and there is none to go to (a night in the lair clears it)
+animation = 23                    # kneeling, as at prayer: in the water it reads as soaking (no creature has a sitting animation)
+order = 60                        # after the original's four (and the Habits mod's)
+interior = 1                      # in the pool, not on its coping
+
+[new_objects."Bath Fountain"]      # the fountain: the Temple's hand's record, drawn with this mod's mesh
+base = "Temple Hand"
+mesh = "BATH_FOUNTAIN"            # Data/Meshes/BATH_FOUNTAIN.kmf (source/pieces.py)
+
+[terrain.Bathhouse]               # its floor's light: a pale, steamy daylight off the water (the Temple's is a cold cyan glow);
+light = [125, 148, 160]           # the water is lit by it too, and a warm light turned it to mud
+ambient = [18, 20, 22]
+light_height_percent = 215        # hung above the columns' capitals (the Temple's 150 lights them from below)
