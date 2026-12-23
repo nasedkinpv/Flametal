@@ -153,10 +153,17 @@ in lockstep. You can build and test the model pipeline without game data or a GP
 
 [Build from source](docs/BUILDING.md) · [Follow one tick](docs/ARCHITECTURE.md) · [Find a first contribution](CONTRIBUTING.md)
 
+## Acknowledgements
+
+Our thanks to:
+
+- **Bullfrog Productions** for creating *Dungeon Keeper II*.
+- **DiaLight and the [Flame](https://github.com/DiaLight/Flame) contributors** for reverse-engineering the original game. Flametal grew out of their work.
+- **The [OpenKeeper](https://github.com/tonihele/OpenKeeper) contributors** for documenting the game's file formats and mechanics. Their notes helped us read room definitions and understand how creatures choose their work.
+
 ---
 
-Made with love for Dungeon Keeper II and Bullfrog Productions, with AI assistance from Fable and Codex.
-Flametal grew out of [DiaLight's Flame](https://github.com/DiaLight/Flame).
+Made with love for Dungeon Keeper II, with AI assistance from Fable and Codex.
 Flametal-authored code is licensed under [Apache 2.0](LICENSE). See [NOTICE](NOTICE) and
 [third-party credits](licenses/README.md) for other work. Dungeon Keeper II belongs to
 Electronic Arts. This project is independent and is not endorsed by EA.
