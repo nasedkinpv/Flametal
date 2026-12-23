@@ -1,12 +1,12 @@
 {
-  "name": "Dungeon Keeper II (Flametal)",
+  "name": "Flametal — Dungeon Keeper II",
   "short_name": "Flametal",
-  "description": "Flametal, a native engine for Dungeon Keeper II, in a page: it plays from your own copy of the game.",
+  "description": "Play Dungeon Keeper II in your browser using your own game files.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#090606",
-  "theme_color": "#732800",
+  "background_color": "#000000",
+  "theme_color": "#000000",
   "icons": [
     { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
     { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },

@@ -113,6 +113,10 @@ if(EMSCRIPTEN)
         -sENVIRONMENT=web -sINVOKE_RUN=0 -sEXIT_RUNTIME=0 -sFORCE_FILESYSTEM=1 -lidbfs.js
         "-sEXPORTED_RUNTIME_METHODS=['FS','callMain','IDBFS']"
         -sALLOW_MEMORY_GROWTH=1 -sINITIAL_MEMORY=512MB -sMAXIMUM_MEMORY=4GB -sSTACK_SIZE=16MB)
+    # Share the README artwork. The web package takes index.*; both files stay
+    # beside the shell, outside the game's virtual filesystem.
+    configure_file("${REPO_ROOT}/docs/brand/flametal.svg" index.flametal.svg COPYONLY)
+    configure_file("${REPO_ROOT}/docs/screenshots/dungeon.jpg" index.dungeon.jpg COPYONLY)
     # The page's icons and its manifest beside it (shell.html links them by their names).
     file(GLOB WEB_ICON_FILES "${REPO_ROOT}/src/icon/web/*")
     add_custom_command(TARGET native_play_webgpu POST_BUILD COMMAND ${CMAKE_COMMAND} -E copy_if_different

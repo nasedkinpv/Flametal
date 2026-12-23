@@ -3,27 +3,18 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Flametal - Dungeon Keeper II in the browser</title>
-<meta name="description" content="Flametal, a native engine for Dungeon Keeper II, in a page: it plays from your own copy of the game, read and kept in this browser only.">
-<meta name="theme-color" content="#732800">
+<title>Flametal — Dungeon Keeper II in your browser</title>
+<meta name="description" content="Play Dungeon Keeper II in your browser using your own game files. Flametal is an independent engine. Nothing is uploaded.">
+<meta name="theme-color" content="#000000">
 <!-- The icon (src/icon/web, made from dk2.icon by tools/icon/make_icons.py), beside this page: every href
      is relative, since the page lives under a path of its site. -->
 <link rel="icon" href="favicon.ico" sizes="16x16 32x32 48x48">
 <link rel="icon" href="icon-192.png" type="image/png" sizes="192x192">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Uncial+Antiqua&family=Alegreya:ital,wght@0,400;0,500;1,400&display=swap">
-<!-- The game in a page (src/native_host_webgpu, built by Emscripten): this page asks the browser for
-     WebGPU and for the player's own copy of Dungeon Keeper 2, keeps both the copy and the player's
-     files (settings, saves) in the browser's storage, then starts the game. Nothing is uploaded.
-     The start screen follows the original's own title screen and menus, without shipping any of their
-     art: a wall of fire streaked upward behind an uncial title, the menus' scratched chalk frames for
-     buttons, the small print at the foot. Once the player's copy is here, its own title screen
-     (Data/FrontEnd.WAD Titlescreen.png, the logo in it) takes the page. -->
+<!-- The landing page uses the README wordmark and screenshot. A returning player sees
+     the title screen from their local copy of the game. -->
 <style>
-  /* The project's one palette (ember and black: the title screen's fire, oxblood, bone), then the page's own type. */
   /* palette:begin - written by tools/ui/palette_css.py from src/shared/dk2_ui/Palette.h; do not edit here */
   :root {
     --black: #090606; --slate: #161415; --slate-top: #221f20; --stone: #969292; --well: #060506;
@@ -36,119 +27,104 @@
     --glow-creature: #bfff00; --glow-trap: #8700ff; --glow-door: #ffa001; --glow-other: #d45a73;
   }
   /* palette:end */
-  :root {
-          --uncial: "Uncial Antiqua", "Luminari", "Papyrus", Georgia, serif;
-          --book: "Alegreya", "Iowan Old Style", Georgia, serif;
-          --burn: 90s; }
-  html, body { margin: 0; width: 100%; height: 100%; background: var(--black); color: var(--bone); overflow: hidden;
-               font: clamp(16px, 0.45vw + 13px, 28px)/1.55 var(--book); }
+  :root { color-scheme: dark; font: 100%/1.5 system-ui, sans-serif; }
+  html, body { margin: 0; height: 100%; overflow: hidden; color: var(--bone-lit); background: #000; }
   canvas#canvas { display: block; width: 100vw; height: 100vh; outline: none; }
-
-  #start { position: fixed; inset: 0; display: grid; grid-template-rows: 1fr auto; padding: 24px 16px 14px; box-sizing: border-box;
-           overflow: hidden auto; isolation: isolate; background: var(--black); }
-  /* The fire: tongues streaked upward and blurred, as the title screen's, drifting slowly. */
-  #fx { position: fixed; inset: 0; z-index: -2; overflow: hidden; pointer-events: none; }
-  #fire { position: absolute; inset: -6% -10%;
-    background:
-      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='1600' height='900'%3E%3Cfilter id='f' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.011 .0009' numOctaves='4' seed='7' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .2  0 0 0 0 .02  0 0 0 0 0  0 0 0 -3.4 1.85'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23f)'/%3E%3C/svg%3E") 0 0 / 1600px 100% repeat-x,
-      radial-gradient(ellipse 55% 45% at 50% 56%, rgba(255, 190, 80, .55), transparent 72%),
-      linear-gradient(180deg, #1a0401 0%, #5c1204 22%, #c2410a 46%, #f07a1c 60%, #a8320a 80%, #1e0502 100%);
-    filter: blur(3px); animation: burn var(--burn) linear infinite; }
-  @keyframes burn { from { background-position: 0 0, 0 0, 0 0 } to { background-position: 1600px 0, 0 0, 0 0 } }
-  /* The player's own title screen, once their copy is here. */
-  /* (a 4:3 picture: whole, at the top, its small print and edges melted into our fire) */
-  #hall { position: absolute; left: 50%; top: 0; width: min(100vw, 96vh); aspect-ratio: 4 / 3; transform: translateX(-50%);
-          background: center / 100% 100% no-repeat; opacity: 0;
-          -webkit-mask: radial-gradient(closest-side at 50% 44%, #000 58%, transparent 100%);
-                  mask: radial-gradient(closest-side at 50% 44%, #000 58%, transparent 100%); }
-  #start::after { content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
-    background: radial-gradient(ellipse 95% 85% at 50% 42%, transparent 35%, rgba(9, 6, 6, .55) 72%, rgba(9, 6, 6, .92) 100%); }
-  #start.own #hall { opacity: 1; }
-  #start.own::after { background: linear-gradient(180deg, transparent 50%, rgba(9, 6, 6, .7) 68%, rgba(9, 6, 6, .92) 86%); }
-  #start.own #title, #start.own .by { display: none; }  /* its title screen has the game's own logo and words */
-  #start.own .altar { align-self: start; padding-top: calc(min(100vw, 96vh) * .75 * .8); }
-  #start.own #fire { filter: blur(3px) hue-rotate(-14deg) saturate(1.25) brightness(.8); }  /* toward its picture's redder fire */
-  /* Reading: the fire roars. Nothing can be done: it is ash. */
-  #start[data-state="reading"] { --burn: 24s; }
-  #start[data-state="halt"] #fire { filter: blur(3px) grayscale(.9) brightness(.45); animation-play-state: paused; }
-
-  .altar { align-self: center; justify-self: center; width: min(32em, 100%); text-align: center; }
-  h1 { margin: 0; font: 400 clamp(46px, 9.4vw, 150px)/.95 var(--uncial); letter-spacing: -.01em; text-wrap: balance;
-       background: linear-gradient(180deg, #4b3a2e 0%, #241811 46%, #0f0805 54%, #3a2a20 100%); -webkit-background-clip: text; background-clip: text;
-       color: transparent; -webkit-text-stroke: .012em rgba(255, 190, 110, .55);
-       filter: drop-shadow(0 0 .06em rgba(255, 140, 40, .95)) drop-shadow(0 0 .32em rgba(232, 105, 28, .7)) drop-shadow(0 .05em .02em #000); }
-  h1 .small { display: block; font-size: .3em; letter-spacing: .5em; margin: 0 -.5em .1em 0; -webkit-text-stroke: .03em rgba(255, 190, 110, .55); }
-  .by { margin: .35em 0 0; font: 400 clamp(20px, 2.4vw, 40px)/1.15 var(--uncial); color: var(--ember-lit);
-        text-shadow: 0 0 2px #000, 0 0 2px #000, 0 2px 3px #000, 0 0 .6em rgba(232, 105, 28, .6); }
-  #text { margin: 1.6em auto .8em; max-width: 26em; font: 400 1.15em/1.35 var(--uncial); color: var(--bone); text-wrap: balance;
-          text-shadow: 0 1px 2px #000, 0 0 .8em rgba(0, 0, 0, .8); }
-
-  /* The menus' buttons: two scratched chalk lines above and below, crossed past the corners by two more. */
-  button { position: relative; isolation: isolate; font: 400 1.45em/1 var(--uncial); color: var(--bone); cursor: pointer;
-           min-width: min(11em, 100%); margin: .45em .3em; padding: .78em 1.6em .82em; border: 0; background: rgba(20, 5, 2, .64);
-           text-shadow: 0 1px 2px #000; transition: color .12s, background-color .15s; }
-  button::before { content: ""; position: absolute; inset: -.42em -.5em; z-index: -1; pointer-events: none;
-    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 64' preserveAspectRatio='none'%3E%3Cg fill='none' stroke='%23ede6d2' stroke-linecap='round' vector-effect='non-scaling-stroke'%3E%3Cpath vector-effect='non-scaling-stroke' stroke-width='2.2' d='M2 9.5 C60 8.6 140 10.4 198 9.2 M1 54.6 C70 55.6 130 53.8 199 54.9 M11.2 1 C10.4 22 12 42 10.9 63 M189.1 1.5 C189.9 20 188.4 44 189.3 62.6'/%3E%3Cpath vector-effect='non-scaling-stroke' stroke-width='.9' opacity='.55' d='M6 11.2 C70 10.3 120 12 194 10.8 M5 52.9 C80 53.9 140 52.3 195 53.2 M12.9 4 C12.2 24 13.6 40 12.6 60 M187.3 4.5 C188 22 186.6 42 187.5 59.5'/%3E%3C/g%3E%3C/svg%3E") center / 100% 100% no-repeat;
-    opacity: .78; transition: opacity .15s, filter .15s; }
-  button:hover, button:focus-visible { color: #fff6e2; background-color: rgba(90, 22, 6, .62); }
-  button:hover::before, button:focus-visible::before { opacity: 1; filter: sepia(1) saturate(4) hue-rotate(-12deg) brightness(1.15) drop-shadow(0 0 .3em rgba(255, 140, 40, .9)); }
-  button:active { color: var(--ember-lit); }
-  button:focus-visible { outline: none; }
-  #play { font-size: 2.1em; min-width: min(7em, 100%); }
-  .links { margin-top: .3em; display: flex; flex-wrap: wrap; justify-content: center; gap: 0 1.6em; }
-  .link { min-width: 0; margin: 0; padding: .3em .1em; background: none; font: italic 400 .95em/1.3 var(--book); color: var(--dim);
-          text-decoration: underline; text-decoration-color: rgba(237, 230, 210, .35); text-underline-offset: .22em; }
-  .link::before { content: none; }
-  .link:hover, .link:focus-visible { background: none; color: var(--bone); text-decoration-color: var(--ember-lit); }
-  .link:focus-visible { outline: 1px solid var(--ember-lit); outline-offset: 3px; }
-  .note { min-height: 1.4em; margin: .7em auto 0; max-width: 28em; color: var(--ember-lit); font-style: italic; text-wrap: balance; text-shadow: 0 1px 2px #000; }
-  /* The files read: a scratched channel the fire fills. */
-  progress { display: block; width: min(20em, 100%); height: .55em; margin: .6em auto; appearance: none; -webkit-appearance: none;
-             border: 0; background: rgba(9, 6, 6, .7); box-shadow: 0 0 0 1px rgba(237, 230, 210, .6), 0 0 0 3px rgba(9, 6, 6, .7); }
-  progress::-webkit-progress-bar { background: rgba(9, 6, 6, .7); }
-  progress::-webkit-progress-value { background: linear-gradient(90deg, var(--ember-deep), var(--ember-glow) 65%, var(--ember-lit)); }
-  progress::-moz-progress-bar { background: linear-gradient(90deg, var(--ember-deep), var(--ember-glow) 65%, var(--ember-lit)); }
-  /* The foot: small print, as the title screen keeps its own. */
-  .hint { margin: 0 auto; max-width: 44em; text-align: center; color: var(--dim); font-size: .74em; line-height: 1.45; text-wrap: pretty;
-          text-shadow: 0 1px 2px #000; }
-  .hint a { color: var(--bone); text-decoration-color: rgba(255, 179, 71, .55); text-underline-offset: .2em; }
-  .hint a:hover, .hint a:focus-visible { color: var(--ember-lit); }
+  #start { position: fixed; inset: 0; overflow: auto; display: flex; flex-direction: column;
+           background: #000; text-align: center; overflow-wrap: anywhere; }
+  main { flex: 1; }
+  /* Crop the HUD out of the README shot. Fade to the black of the film title. */
+  .hero { --height: 52svh; position: relative; isolation: isolate; display: grid; align-items: end;
+          height: var(--height); }
+  #hall { position: absolute; inset: 0; z-index: -1;
+          background: url("index.dungeon.jpg") 50% 36% / max(100%, var(--height) * 2.4) auto no-repeat;
+          mask-image: linear-gradient(black 32%, transparent 98%); }
+  h1 { margin: 0; mix-blend-mode: screen; }
+  h1 img { display: block; margin: auto; width: min(92%, 145svh, 90rem); height: auto; }
+  /* The player's title screen already has the DK2 logo; leave room for it. */
+  #start.own #hall { inset: auto 0 -6%; margin-inline: auto; width: min(100%, var(--height) * 1.42);
+                     aspect-ratio: 4 / 3; background-size: 100% auto;
+                     mask-image: linear-gradient(transparent, black 20% 55%, transparent 76%),
+                                 radial-gradient(ellipse 50% 55% at 50% 41%, black 82%, transparent);
+                     mask-composite: intersect; }
+  #start.own h1 img { width: min(55%, 58svh, 36rem); }
+  .controls { padding: clamp(1rem, 3svh, 3rem) 1.25rem 1.5rem; }
+  #text { margin: 0 auto 1.35rem; max-width: 36em; font-size: clamp(1.125rem, 1.6vw, 1.6rem);
+          line-height: 1.35; letter-spacing: -.025em; text-wrap: balance; }
+  button { cursor: pointer; font: inherit; border: 0; padding: 0; color: inherit; background: none; }
+  button:not(.link) { min-width: min(100%, 15rem); padding: .9em 1.55em; border-radius: .35rem;
+                      background: var(--ember); color: #000; font-weight: 700;
+                      transition: background-color 140ms, transform 120ms ease-out; }
+  :focus-visible { outline: 2px solid white; outline-offset: 5px; }
+  .links { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 1.5em; font-size: .95rem; }
+  .link, a { display: inline-flex; align-items: center; min-height: 44px; color: var(--bone);
+             text-underline-offset: .24em; text-decoration: underline var(--faint); }
+  .hint, #note { max-width: 34rem; margin: .9rem auto 0; color: var(--dim); font-size: .92rem; text-wrap: balance; }
+  #note { color: var(--ember-lit); }
+  #note:empty, #start:not([data-state="ask"]) .hint { display: none; }
+  progress { display: block; width: min(100%, 22rem); margin: auto; height: .5rem; accent-color: var(--ember); }
+  footer { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap;
+           padding: 0 max(4vw, 1rem) max(1rem, env(safe-area-inset-bottom)); gap: .5rem 2rem;
+           font-size: .85rem; color: var(--dim); }
+  footer nav { display: flex; flex-wrap: wrap; gap: 0 1.5rem; justify-content: center; }
   [hidden] { display: none !important; }
-  @media (max-width: 520px) { button { width: calc(100% - 1.2em); min-width: 0; } .link { width: auto; } #play { font-size: 1.8em; } }
-  @media (max-height: 560px) { #start { grid-template-rows: auto auto; } .altar { align-self: start; } }
-  @media (prefers-reduced-motion: reduce) { #fire { animation: none; } button, button::before { transition: none; } }
+  @media (hover: hover) {
+    button:not(.link):hover { background: var(--ember-lit); }
+    a:hover, .link:hover { color: white; text-decoration-color: var(--ember); }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    button:not(.link):active { transform: scale(.97); }
+  }
+  @media (max-width: 720px) {
+    .hero { --height: 43svh; }
+    h1 img { width: 100%; }
+    footer { flex-direction: column-reverse; gap: 0; text-wrap: balance; }
+  }
+  @media (max-height: 560px) {
+    .hero { --height: 36svh; }
+    h1 img { max-width: 120svh; }
+    .controls { padding-block: .5rem; }
+    #text { margin-bottom: .65rem; }
+  }
 </style>
 </head>
 <body>
 <canvas id="canvas" tabindex="-1" oncontextmenu="event.preventDefault()"></canvas>
 <div id="start" data-state="waking">
-  <div id="fx" aria-hidden="true">
-    <div id="fire"></div>
-    <div id="hall"></div>
-  </div>
-  <main class="altar">
-    <h1 id="title"><span class="small">Dungeon</span> Keeper II</h1>
-    <div class="by">your dungeon, in your browser</div>
-    <p id="text" aria-live="polite">Waking the dungeon…</p>
-    <button id="choose" hidden>Choose your game folder</button>
-    <button id="play" hidden>Play</button>
-    <progress id="bar" hidden aria-label="Reading the files"></progress>
-    <div class="links"><button id="hd" class="link" hidden>Add HD textures</button><button id="other" class="link" hidden>Choose another folder</button></div>
-    <div id="note" class="note" role="status"></div>
-    <input id="folder" type="file" webkitdirectory multiple hidden>
-    <input id="packdir" type="file" webkitdirectory multiple hidden>
+  <main>
+    <div class="hero">
+      <div id="hall" aria-hidden="true"></div>
+      <h1><img src="index.flametal.svg" width="1140" height="162" alt="Flametal"></h1>
+    </div>
+    <div class="controls">
+      <p id="text" aria-live="polite">Loading Dungeon Keeper II…</p>
+      <button id="choose" hidden>Choose game folder</button>
+      <button id="play" hidden>Play Dungeon Keeper II</button>
+      <progress id="bar" hidden aria-label="Reading files"></progress>
+      <div class="links">
+        <button id="hd" class="link" hidden>Add HD textures</button>
+        <button id="other" class="link" hidden>Choose another folder</button>
+      </div>
+      <p class="hint">Select the folder containing Data and DK2TextureCache.<br>Your files stay in this browser.</p>
+      <div id="note" role="status"></div>
+      <input id="folder" type="file" webkitdirectory multiple hidden>
+      <input id="packdir" type="file" webkitdirectory multiple hidden>
+    </div>
   </main>
-  <p class="hint">Flametal is an independent engine that plays Dungeon Keeper II from your own copy (GOG, Steam, the CD or an EA install).
-    Dungeon Keeper II is © Electronic Arts. Your copy is read here and kept in this browser, never uploaded.
-    <a href="https://github.com/nasedkinpv/Flametal" target="_blank" rel="noopener">About Flametal and downloads</a></p>
+  <footer>
+    <span>Independent engine · Dungeon Keeper II © Electronic Arts</span>
+    <nav aria-label="Flametal">
+      <a href="https://github.com/nasedkinpv/Flametal/blob/main/docs/PLAYING.md" target="_blank" rel="noopener">First run</a>
+      <a href="https://github.com/nasedkinpv/Flametal/releases" target="_blank" rel="noopener">Downloads</a>
+      <a href="https://github.com/nasedkinpv/Flametal" target="_blank" rel="noopener">GitHub</a>
+    </nav>
+  </footer>
 </div>
 <script>
   const GAME = '/game';                                       // the player's copy, as the game reads it
   const USER = '/home/web_user/.local/share/Dungeon Keeper II'; // settings, saves, mods (UserPaths.h)
   const $ = id => document.getElementById(id);
   const say = (text, note = '') => { $('text').textContent = text; $('note').textContent = note; };
-  // What is offered, and with it how the fire burns (the page's data-state): roaring while files
-  // are read, ash when nothing can be done.
   const show = (...ids) => {
     for (const id of ['choose', 'play', 'other', 'hd', 'bar']) $(id).hidden = !ids.includes(id);
     $('start').dataset.state = ids.includes('bar') ? 'reading' : ids.includes('play') ? 'ready' : ids.includes('choose') ? 'ask' : 'halt';
@@ -241,7 +217,7 @@
   async function boot() {
     if (!navigator.gpu) {
       show();
-      return say('This browser has no WebGPU.', 'Chrome or Edge (on Linux: with WebGPU turned on in chrome://flags), Safari 26, or Firefox 141+ on Windows.');
+      return say('This browser has no WebGPU.', 'Try Chrome with WebGPU enabled, or choose a desktop build from Downloads.');
     }
     const adapter = await navigator.gpu.requestAdapter({ powerPreference: 'high-performance' });
     if (!adapter) { show(); return say('WebGPU is here but has no graphics adapter.', 'It may be turned off for this GPU or driver.'); }
@@ -252,7 +228,7 @@
     const idbfs = Module.FS.filesystems?.IDBFS ?? Module.IDBFS ?? globalThis.IDBFS;
     if (!idbfs) throw new Error('this build has no browser storage (IDBFS)');
     for (const p of [GAME, USER]) { Module.FS.mkdirTree(p); Module.FS.mount(idbfs, {}, p); }
-    say('Opening the copy kept in this browser…');
+    say('Opening your game files…');
     await Promise.all([sync(GAME, true), sync(USER, true)]);
     const query = new URLSearchParams(location.search);  // copies on your own server: ?data=<game folder url>&pack=<pack url>
     if (!hasGame() && query.get('data')) await fetchCopy(GAME, query.get('data'), wanted);
@@ -262,14 +238,14 @@
 
   function ask(note = '') {
     show('choose');
-    say('Choose your Dungeon Keeper 2 folder: the one with Data in it.', note);
+    say('Play Dungeon Keeper II in your browser.', note);
   }
   function ready() {
     show('play', 'other', 'hd');
     own();
     $('play').focus({ preventScroll: true });
     const n = packCount();
-    say('Your copy of Dungeon Keeper 2 is here.' + (n ? ` With ${n} HD textures.` : ''));
+    say('Game files ready.' + (n ? ` ${n} HD textures loaded.` : ''));
     $('hd').textContent = n ? 'Replace HD textures' : 'Add HD textures';
   }
   const packCount = () => {
@@ -319,9 +295,9 @@
     const entries = pick($('folder'), wanted);
     const picked = $('folder').files[0]?.webkitRelativePath.split('/')[0] || 'that folder';
     $('folder').value = '';
-    if (!entries.length) return ask(`There is no Dungeon Keeper 2 in “${picked}”.`);
+    if (!entries.length) return ask(`No Dungeon Keeper II installation found in “${picked}”.`);
     await copy(GAME, entries, entries.reduce((s, e) => s + e[1], 0), f => f.arrayBuffer());
-    if (!hasGame()) return ask(`There is no Dungeon Keeper 2 in “${picked}”.`);
+    if (!hasGame()) return ask(`No Dungeon Keeper II installation found in “${picked}”.`);
     ready();
     keep(GAME);
   });
