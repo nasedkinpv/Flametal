@@ -1,7 +1,7 @@
 Flametal licensing
 ==================
 
-This repository contains three distinct bodies of work:
+The following distinguishes Flametal from its upstream and the game:
 
 1. Flametal additions — the native port introduced in this fork
    relative to upstream DiaLight/Flame: the data readers, game core,
@@ -21,12 +21,10 @@ This repository contains three distinct bodies of work:
 
 3. Dungeon Keeper 2 itself remains copyright Electronic Arts. This
    project grants no rights to the game. A legally obtained copy
-   (the GOG 1.7 release) is required to build or play. Files in this
-   repository derived from the game's data are not covered by item 1
-   and are kept out of public releases; they are listed in
-   docs/RELEASE-EXCLUSIONS.md (for example
-   mods/stripclub/Data/Meshes/MIS_PoleDance.kmf, a new animation built
-   on the Mistress's original mesh).
+   (the GOG 1.7 release) is required to play or run data-dependent
+   tests, but not to compile the engine. Development files derived
+   from the game's data are not covered by item 1 and are kept out
+   of public releases.
 
 Apache License 2.0 (applies to item 1 only)
 -------------------------------------------

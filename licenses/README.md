@@ -12,5 +12,10 @@ What the release packages carry besides Flametal's own code (LICENSE, NOTICE):
 | lodepng | zlib | all |
 | dr_mp3 | public domain / MIT-0 | all |
 
-Each text is in this folder. Rebuild them from the pinned versions (tools/native/fetch_wgpu.sh,
+The source tree also includes [Dungeon-Generator](../libs/dgen-8dfa5d2/LICENSE.txt)
+(MIT, used by the map tools). Mod assets have separate credits: see
+[Plague Doctor](../mods/plague-doctor/CREDITS.md) for the CC BY 4.0 model,
+animation sources and modifications.
+
+Each runtime text is in this folder. Rebuild them from the pinned versions (tools/native/fetch_wgpu.sh,
 fetch_windows_deps.sh, build_sdl3.sh, libs/) when a dependency changes.

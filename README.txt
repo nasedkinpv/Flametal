@@ -1,4 +1,4 @@
-Flametal v0.4.0 - a native engine for Dungeon Keeper II
+Flametal dev-ac36022860644519b8523aeb6ff3c1f6a69d0390 - a native engine for Dungeon Keeper II
 https://github.com/nasedkinpv/Flametal
 
 You need your own copy of Dungeon Keeper 2 (GOG 1.7 recommended); no game files are included.
