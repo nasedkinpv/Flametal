@@ -13,6 +13,13 @@
   <a href="CONTRIBUTING.md">Contribute</a>
 </p>
 
+<p align="center">
+  <a href="https://youtu.be/ksJNaPA8Bw0"><img src="docs/screenshots/trailer.jpg" width="100%" alt="Watch the Flametal trailer on YouTube"></a>
+  <br><strong><a href="https://youtu.be/ksJNaPA8Bw0">Watch the trailer</a></strong> (1:26)
+  <br><em>The modern creature models and HD textures shown are not in the download.
+  Music: <a href="https://archive.org/details/jamendo-316908">"Heimdallr"</a> by Ivan Tregub (BER), <a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a>, shortened.</em>
+</p>
+
 ![A keeper's dungeon, with the Dungeon Heart, working rooms and control panel](docs/screenshots/dungeon.jpg)
 
 Flametal is an independent effort to preserve **Dungeon Keeper II** as a game you can play,
