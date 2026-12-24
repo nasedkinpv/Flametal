@@ -716,7 +716,7 @@ void runJackpots(SystemContext& ctx) {
         if (w.tick < r.nextFirework) continue;
         r.nextFirework = w.tick + 12 * kTicksPerSecond;
         const std::int32_t t = r.tiles[w.rng.below(std::uint32_t(r.tiles.size()))];
-        w.addEffect(320, {(t % w.width) * kTile, (t / w.width) * kTile, 0}, r.owner);  // at the tile's corner
+        w.addEffect(320, {(t % w.width) * kTile, (t / w.width) * kTile, kTile}, r.owner);  // at the tile's corner, a tile up (z 0x1000, 0x4D65AC)
         w.addSound(data::DefinitionKind::Effects, 320, 836, {(t % w.width) * kTile, (t / w.width) * kTile, 0});  // its bang (0x344)
     }
 }

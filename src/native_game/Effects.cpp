@@ -19,7 +19,11 @@ constexpr std::uint32_t kShrink = 0x2, kExpand = 0x4, kFade = 0x8, kDieWhenHitSo
 constexpr std::uint32_t kGenerateEffects = 0x40, kGenerateElements = 0x80;
 constexpr std::uint8_t kArtAlpha = 2, kArtAdditive = 3, kArtMesh = 5, kArtAnimatingMesh = 6;
 constexpr std::uint32_t kArtAnimatingTexture = 0x4, kArtRandomStart = 0x20;
-constexpr float kBurstSeconds = 0.25f, kGravity = 2.5f, kTicks = 20.0f;
+constexpr std::uint32_t kPickOne = 0x400;  // an effect: one of its ids at random a time, not each of them
+// A speed is in 1/65536 of a tile a tick: the record's number (1/4096) added to a position kept sixteen times
+// finer (0x4476E0), so x 20 / 16 tiles a second; each tick the mass comes off the speed up, the same way:
+// x 400 / 16 tiles a second a second.
+constexpr float kGravity = 25.0f, kSpeed = 1.25f, kTicks = 20.0f;
 constexpr std::size_t kMaxParticles = 6000, kMaxEmitters = 400;
 
 float fixed(const std::uint8_t* p) { return float(les32(p)) / 4096.0f; }
@@ -54,8 +58,6 @@ void Effects::init(const dk2::data::GameDefinitions& defs, CreatureModels& model
         e.m.flags = le32(r + 156);
         e.m.minHp = le16(r + 162); e.m.maxHp = le16(r + 164);
         e.death = le16(r + 166);
-        const float top = std::max({float(r[174]), float(r[175]), float(r[176])});
-        for (int k = 0; k < 3; ++k) e.rgb[k] = top > 0 ? float(r[174 + k]) / top : 1.0f;
         e.fade = r[179];
         // The art: a sprite, its frames named <name><n> in the texture cache.
         const std::uint8_t type = r[kArt + 80];
@@ -63,6 +65,13 @@ void Effects::init(const dk2::data::GameDefinitions& defs, CreatureModels& model
         if (!e.mesh && type != kArtAlpha && type != kArtAdditive && type != 1) continue;
         e.additive = type == kArtAdditive;
         const std::uint32_t artFlags = le32(r + kArt + 64);
+        // Its colour: the bytes as they are (0x43631B) - a dim steam is dim. A blended sprite's stay as they
+        // were here, the hue at full brightness: its bytes count on the lights about, which no sprite takes yet
+        // (Effects.h, NATIVE POLICY).
+        e.top = std::max({r[174], r[175], r[176]});
+        for (int k = 0; k < 3; ++k)
+            e.rgb[k] = type == 1 ? 1.0f : e.additive ? float(r[174 + k]) / 255.0f : e.top > 0 ? float(r[174 + k]) / float(e.top) : 1.0f;
+        e.keeperColour = type != 1 && (artFlags & 0x2u) != 0;
         e.width = fixed(r + kArt + 68);
         e.height = fixed(r + kArt + 72);
         const std::uint32_t frames = le32(r + kArt + 76);
@@ -103,10 +112,24 @@ void Effects::init(const dk2::data::GameDefinitions& defs, CreatureModels& model
         e.next = le16(r + 192);
         for (int k = 0; k < 8; ++k)
             if (const std::uint16_t g = le16(r + 202 + 2 * k)) e.generate.push_back(g);
-        e.originRange = float(le16(r + 218)) / 4096.0f;
+        // Generation data, twelve words from 218: 0 outer and 8 inner origin range (x 23), 1 lower and 2 upper
+        // height (x 16, signed), 9 randomness (0x4388A8..0x438921).
+        e.originRange = float(le16(r + 218)) * 23.0f / 4096.0f;
+        e.innerRange = float(le16(r + 218 + 16)) * 23.0f / 4096.0f;
+        e.lowest = float(static_cast<std::int16_t>(le16(r + 218 + 2))) * 16.0f / 4096.0f;
+        e.highest = float(static_cast<std::int16_t>(le16(r + 218 + 4))) * 16.0f / 4096.0f;
+        e.randomness = le16(r + 218 + 18);
         e.lightZ = fixed(r + 116 + 8);  // Light: offset x, y, z, radius, flags, rgb
         e.lightRadius = fixed(r + 116 + 12);
-        for (int k = 0; k < 3; ++k) e.lightRgb[k] = float(r[116 + 20 + k]) / 255.0f;
+        // A channel is nine bits: light flags 0x800 / 0x1000 / 0x2000 add 256 to red / green / blue (the format as
+        // OpenKeeper's Light.java documents it) - the Fireball's (44, 150, 20) with 0x800 is (300, 150, 20), orange,
+        // not green. NATIVE POLICY: the hue at full brightness; how bright is our intensity's job (lights()).
+        {
+            const std::uint32_t lightFlags = le32(r + 116 + 16);
+            float v[3], top = 255.0f;
+            for (int k = 0; k < 3; ++k) top = std::max(top, v[k] = float(r[116 + 20 + k]) + ((lightFlags >> (11 + k)) & 1u ? 256.0f : 0.0f));
+            for (int k = 0; k < 3; ++k) e.lightRgb[k] = v[k] / top;
+        }
         e.perTurn = r[243];
         // Its own sprite (the same ArtResource layout at 32 as an element's).
         const std::uint8_t type = r[kArt + 80];
@@ -208,10 +231,16 @@ void Effects::spawn(std::uint16_t id, float x, float y, float z, int depth, dk2:
     const auto it = effects_.find(id);
     if (it == effects_.end() || depth > 4 || emitters_.size() >= kMaxEmitters) return;
     const Effect& e = it->second;
-    if (e.m.flags & kGenerateEffects)
-        for (const std::uint16_t g : e.generate) spawn(g, x, y, z, depth + 1, owner);
     const float life = uniform(e.m.minHp, std::max(e.m.minHp, e.m.maxHp)) / kTicks;
-    emitters_.push_back({&e, x, y, z, life, 0.0f, 0.0f});
+    Emitter m{&e, x, y, z, life, 0.0f};
+    m.owner = owner;
+    if (e.m.maxSpeedXy != 0 || e.m.minSpeedXy != 0 || e.m.maxSpeedYz != 0 || e.m.minSpeedYz != 0) {  // it flies (NATIVE POLICY: where to)
+        const float angle = uniform(0, 6.2831853f), speed = kSpeed * uniform(e.m.minSpeedXy, std::max(e.m.minSpeedXy, e.m.maxSpeedXy));
+        m.vx = std::cos(angle) * speed;
+        m.vy = std::sin(angle) * speed;
+        m.vz = kSpeed * uniform(e.m.minSpeedYz, std::max(e.m.minSpeedYz, e.m.maxSpeedYz));
+    }
+    emitters_.push_back(m);
     // Its own sprite stands where it was set off for its life (CEffect init 0x4347E0).
     if (e.art != nullptr && particles_.size() < kMaxParticles && resolve(const_cast<Element&>(*e.art)) && life > 0) {
         const Element& a = *e.art;
@@ -232,17 +261,37 @@ bool Effects::resolve(Element& e) {
     return e.mesh || !e.frames.empty();
 }
 
-void Effects::particle(std::uint16_t id, float x, float y, float z) {
+// One tick of an effect (0x4386F0): once in randomness + 1, elementsPerTurn times one of its ids or each of them,
+// each from its own place round the effect.
+void Effects::generate(std::size_t index) {
+    const Effect& e = *emitters_[index].e;  // (spawn grows emitters_: nothing of it is held by reference)
+    if (!(e.m.flags & (kGenerateElements | kGenerateEffects)) || e.generate.empty()) return;
+    if (e.randomness != 0 && std::uniform_int_distribution<int>(0, e.randomness)(rng_) != 0) return;
+    const auto one = [&](std::uint16_t id) {
+        const Emitter m = emitters_[index];
+        const float a = uniform(0, 6.2831853f), r = uniform(std::min(e.innerRange, e.originRange), std::max(e.innerRange, e.originRange));
+        const float x = m.x + std::cos(a) * r, y = m.y + std::sin(a) * r, z = m.z + uniform(std::min(e.lowest, e.highest), std::max(e.lowest, e.highest));
+        if (e.m.flags & kGenerateEffects) spawn(id, x, y, z, 1, m.owner);
+        else particle(id, x, y, z, m.owner);
+    };
+    for (std::uint8_t k = 0; k < e.perTurn; ++k) {
+        if (e.m.flags & kPickOne) one(e.generate[std::uniform_int_distribution<std::size_t>(0, e.generate.size() - 1)(rng_)]);
+        else for (const std::uint16_t id : e.generate) one(id);
+    }
+}
+
+void Effects::particle(std::uint16_t id, float x, float y, float z, dk2::game::PlayerId owner) {
     const auto it = elements_.find(id);
     if (it == elements_.end() || particles_.size() >= kMaxParticles) return;
     Element& e = it->second;
     if (!resolve(e)) return;
-    const float angle = uniform(0, 6.2831853f), speed = uniform(e.m.minSpeedXy, std::max(e.m.minSpeedXy, e.m.maxSpeedXy));
-    const float up = uniform(0, uniform(e.m.minSpeedYz, std::max(e.m.minSpeedYz, e.m.maxSpeedYz)));
+    // A random bearing; along it and up, a speed between its two (0x435F20: min + random(max - min + 1)).
+    const float angle = uniform(0, 6.2831853f), speed = kSpeed * uniform(e.m.minSpeedXy, std::max(e.m.minSpeedXy, e.m.maxSpeedXy));
+    const float up = kSpeed * uniform(e.m.minSpeedYz, std::max(e.m.minSpeedYz, e.m.maxSpeedYz));
     Particle p{&e, x, y, z, std::cos(angle) * speed, std::sin(angle) * speed, up,
                std::max(uniform(e.m.minHp, std::max(e.m.minHp, e.m.maxHp)) / kTicks, 0.05f), 0.0f, 0.0f, 0.0f,
                e.randomStart && !e.frames.empty() ? std::uint32_t(uniform(0, float(e.frames.size()))) : 0u,
-               uniform(0, 6.2831853f), e.mesh ? uniform(-4.0f, 4.0f) : 0.0f};
+               uniform(0, 6.2831853f), e.mesh ? uniform(-4.0f, 4.0f) : 0.0f, owner};
     // A random start in [min, max]; shrinking or growing, it ends at start x ratio (0x435F20).
     p.scale0 = p.scale1 = uniform(e.m.minScale, std::max(e.m.minScale, e.m.maxScale));
     if (e.m.flags & (kShrink | kExpand)) p.scale1 = p.scale0 * e.m.scaleRatio;
@@ -251,17 +300,20 @@ void Effects::particle(std::uint16_t id, float x, float y, float z) {
 
 void Effects::step(double seconds) {
     const float dt = float(std::clamp(seconds, 0.0, 0.1));
-    for (std::size_t i = 0; i < emitters_.size(); ++i) {  // bursts while it lives (spawn may grow the list)
-        Emitter& m = emitters_[i];
-        const Effect& e = *m.e;
-        while (m.nextBurst <= m.age && (e.m.flags & kGenerateElements) && !e.generate.empty()) {
-            for (std::uint8_t k = 0; k < e.perTurn; ++k) {
-                const float a = uniform(0, 6.2831853f), r = uniform(0, e.originRange);
-                particle(e.generate[k % e.generate.size()], m.x + std::cos(a) * r, m.y + std::sin(a) * r, m.z);
-            }
-            m.nextBurst += kBurstSeconds;
+    for (std::size_t i = 0; i < emitters_.size(); ++i) {  // a tick a twentieth of a second while it lives (generate may grow the list)
+        while (float(emitters_[i].ticks) / kTicks <= emitters_[i].age && float(emitters_[i].ticks) / kTicks < emitters_[i].life) {
+            ++emitters_[i].ticks;
+            generate(i);
         }
-        emitters_[i].age += dt;
+        Emitter& m = emitters_[i];
+        if (m.vx != 0 || m.vy != 0 || m.vz != 0) {  // as its elements fly (below)
+            m.vz -= m.e->m.mass * kGravity * dt;
+            const float keep = std::pow(std::max(0.0f, 1.0f - 16.0f * m.e->m.airFriction), dt * kTicks);
+            m.vx *= keep; m.vy *= keep; m.vz *= keep;
+            m.x += m.vx * dt; m.y += m.vy * dt; m.z += m.vz * dt;
+            if (m.z < 0) { m.z = 0; m.vx = m.vy = m.vz = 0; }
+        }
+        m.age += dt;
     }
     std::vector<Emitter> ended;
     emitters_.erase(std::remove_if(emitters_.begin(), emitters_.end(), [&](const Emitter& m) {
@@ -271,7 +323,7 @@ void Effects::step(double seconds) {
                     }),
                     emitters_.end());
     for (const Emitter& m : ended)
-        if (m.e->next != 0) spawn(m.e->next, m.x, m.y, m.z, 1);
+        if (m.e->next != 0) spawn(m.e->next, m.x, m.y, m.z, 1, m.owner);
     std::vector<Particle> born;
     for (Particle& p : particles_) {
         const Element& e = *p.e;
@@ -320,11 +372,28 @@ std::vector<Effects::View> Effects::view() const {
                                              : p.frame0 % e.frames.size();
         const float scale = e.pulse ? (t < 0.5f ? p.scale0 + (p.scale1 - p.scale0) * t * 2 : p.scale1 * (1.0f - t) * 2)
                                     : p.scale0 + (p.scale1 - p.scale0) * t;
-        const float alpha = (e.m.flags & kFade) ? 1.0f - t * float(e.fade) / 100.0f : 1.0f;
-        float rgb[3] = {e.rgb[0], e.rgb[1], e.rgb[2]};
+        float alpha = 1.0f, rgb[3] = {e.rgb[0], e.rgb[1], e.rgb[2]};
         if (e.ownerTint && ownerColor) {
             const std::uint32_t c = ownerColor(p.owner);
             rgb[0] *= float((c >> 16) & 0xFF) / 255.0f; rgb[1] *= float((c >> 8) & 0xFF) / 255.0f; rgb[2] *= float(c & 0xFF) / 255.0f;
+        }
+        float top = float(e.top);
+        if (e.keeperColour && ownerColor) {  // an element in its keeper's colour (0x436333)
+            const std::uint32_t c = ownerColor(p.owner);
+            const float keeper[3] = {float(std::max<std::uint32_t>((c >> 16) & 0xFF, 0x30)), float(std::max<std::uint32_t>((c >> 8) & 0xFF, 0x30)),
+                                     float(std::max<std::uint32_t>(c & 0xFF, 0x30))};
+            top = std::max({keeper[0], keeper[1], keeper[2]});
+            for (int k = 0; k < 3; ++k) rgb[k] = e.additive ? keeper[k] / 255.0f : keeper[k] / top;
+        }
+        if ((e.m.flags & kFade) && e.additive) {
+            // To black over its last `top` ticks, a channel's value a tick (0x436430); and, a fade under 100,
+            // clear over the last (100 - fade) hundredths of its life.
+            const float ticks = p.life * kTicks, left = (p.life - p.age) * kTicks;
+            if (top > 0 && left < std::min(top, ticks)) for (float& c : rgb) c *= std::max(left, 0.0f) / std::min(top, ticks);
+            const float from = ticks * (1.0f - float(e.fade) / 100.0f);
+            if (from >= 1.0f && left < from) alpha = std::max(left, 0.0f) / from;
+        } else if (e.m.flags & kFade) {
+            alpha = 1.0f - t * float(e.fade) / 100.0f;  // a blended sprite: as before (Effects.h)
         }
         const float halfHeight = scale * e.height * 0.5f;
         out.push_back({p.x, p.y, e.standing ? p.z + halfHeight : p.z, scale * e.width * 0.5f, halfHeight, std::clamp(alpha, 0.0f, 1.0f),
@@ -374,21 +443,24 @@ void Effects::emit(const DK2MCameraSetCommand& camera, std::vector<std::uint8_t>
         }
     };
     std::vector<View> views = view();
-    // order-free: additive (and classic all); standing sprites (a room's flames) apart: no floor softening
-    std::map<std::tuple<std::uint32_t, bool, bool>, std::vector<DK2MMeshVertex>> batches;
-    std::vector<const View*> blended;
-    for (const View& p : views) {
-        if (modern_ && !p.additive) blended.push_back(&p);
-        else quad(p, batches[{p.texture, p.additive, p.standing}]);
-    }
-    for (auto& [key, vertices] : batches) runs.push_back({std::get<0>(key), std::get<1>(key), std::move(vertices), std::get<2>(key)});
-    if (!blended.empty()) {  // back to front by view depth (clip w)
-        const auto depth = [&](const View* p) { return m[3] * p->x + m[7] * p->y + m[11] * (-1.0f - p->z) + m[15]; };
-        std::sort(blended.begin(), blended.end(), [&](const View* a, const View* b) { return depth(a) > depth(b); });
-        for (const View* p : blended) {
-            if (runs.empty() || runs.back().additive || runs.back().texture != p->texture) runs.push_back({p->texture, false, {}});
-            quad(*p, runs.back().vertices);
-        }
+    const auto depth = [&](const View& p) { return m[3] * p.x + m[7] * p.y + m[11] * (-1.0f - p.z) + m[15]; };  // view depth (clip w)
+    // Additive sprites are order-free among themselves (and classic: all): a draw a texture. Standing sprites (a
+    // room's flames) apart: no floor softening.
+    const bool mixed = modern_ && std::any_of(views.begin(), views.end(), [](const View& p) { return !p.additive; });
+    if (!mixed) {
+        std::map<std::tuple<std::uint32_t, bool, bool>, std::vector<DK2MMeshVertex>> batches;
+        for (const View& p : views) quad(p, batches[{p.texture, p.additive, p.standing}]);
+        for (auto& [key, vertices] : batches) runs.push_back({std::get<0>(key), std::get<1>(key), std::move(vertices), std::get<2>(key)});
+    } else {
+        // With blended sprites about (smoke in a fire), order matters between the two kinds: an explosion's smoke
+        // drawn whole over its fire is a grey lid on it. The original draws a sprite a draw, far to near; here the
+        // sprites go in slabs of a quarter tile of depth, far first, a draw a texture and kind in each - the hosts
+        // order sorted draws by their centres, and two slabs' centres cannot cross. NATIVE POLICY (the slab).
+        constexpr float kSlab = 0.25f;
+        std::map<std::tuple<int, std::uint32_t, bool, bool>, std::vector<DK2MMeshVertex>> slabs;  // nearest slab first
+        for (const View& p : views) quad(p, slabs[{int(std::floor(depth(p) / kSlab)), p.texture, p.additive, p.standing}]);
+        for (auto it = slabs.rbegin(); it != slabs.rend(); ++it)
+            runs.push_back({std::get<1>(it->first), std::get<2>(it->first), std::move(it->second), std::get<3>(it->first)});
     }
     const auto put = [&out](const void* p, std::size_t n) {
         const auto* b = static_cast<const std::uint8_t*>(p);

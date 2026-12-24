@@ -20,8 +20,8 @@ lodging = 0                       # it draws no creatures through the portal
 wade_percent = 45                 # in the pool they stand on its bottom (0.45 of a tile down), waist-deep
 ambience_seconds = 0              # (the Temple's own pool mist and bubbles: its mist textures are missing, its bubbles a big glint - left off)
 ritual_object = "Bath Fountain"   # where a 5x5 Temple raises its hand, a fountain stands in the pool
-ritual_effect = "Workshop Steam"  # ... steaming (an Effects.kwd name)
-ritual_effects_per_second = 1     # a thin plume (more and it piles up white)
+ritual_effect = "Horney's steaming feet Effect"  # ... steaming (an Effects.kwd name): small wisps; the Workshop's steam piled up in a white ball
+ritual_effects_per_second = 6
 
 [needs.bath]
 room = "Bathhouse"
