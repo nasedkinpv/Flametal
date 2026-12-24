@@ -213,8 +213,10 @@ struct Builder {
                     if (!style.lit) continue;
                     const float fx = nx + kSubX[d], fy = ny + kSubY[d];
                     // Heights count from the ground plane (floor = 1 tile); ours go up as -z.
-                    if (!style.mesh.empty())
+                    if (!style.mesh.empty()) {
                         out.pieces.push_back({style.mesh, 0, fx, fy, -style.height, kFacing[d] * kPi / 180.0f});
+                        out.pieces.back().fixture = true;  // (its own light's shadow of it would fall on the ceiling)
+                    }
                     dk2::render::PointLight l;
                     l.x = fx;
                     l.y = fy;

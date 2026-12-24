@@ -41,9 +41,13 @@ struct MeshPiece {
     std::uint8_t art = 0;        // the object's additional resource drawn instead of its mesh (a bookcase's look)
     float frame = -1;            // its animation held at this fraction, -1 played on
     std::uint64_t playFrom = 0;  // > 0: played once from this world tick
+    // A wall torch's holder: it casts no traced shadow (DK2M_DRAW_MESH_NO_CAST). Its light stands at its foot
+    // and its cup reaches 0.3 of a tile above that, past the 0.15 a shadow's ray stops short of a light
+    // (lightSkip) - so the cup's rim lay on the ceiling over every torch as a dark triangle. NATIVE POLICY.
+    bool fixture = false;
     bool operator==(const MeshPiece& o) const {
         return mesh == o.mesh && object == o.object && x == o.x && y == o.y && z == o.z && yaw == o.yaw && tilt[0] == o.tilt[0] &&
-               tilt[1] == o.tilt[1] && offset[0] == o.offset[0] && offset[1] == o.offset[1] && offset[2] == o.offset[2] && spin == o.spin && roll == o.roll && art == o.art && frame == o.frame && playFrom == o.playFrom;
+               tilt[1] == o.tilt[1] && offset[0] == o.offset[0] && offset[1] == o.offset[1] && offset[2] == o.offset[2] && spin == o.spin && roll == o.roll && art == o.art && frame == o.frame && playFrom == o.playFrom && fixture == o.fixture;
     }
 };
 

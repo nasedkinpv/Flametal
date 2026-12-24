@@ -132,8 +132,21 @@ void MapRenderer::bake(const dk2::game::World& world) {
         const std::uint32_t had = st.commands;
         st.bytes.clear();
         st.commands = 0;
-        for (const MeshPiece& p : st.pieces)
+        for (const MeshPiece& p : st.pieces) {
+            std::size_t at = st.bytes.size();
             if (!models_.emitMesh(p.mesh, p.x, p.y, p.z, p.yaw, st.bytes, st.commands)) missing(p.mesh);
+            // A torch's holder casts no traced shadow (RoomGeometry.h MeshPiece::fixture).
+            while (p.fixture && at + sizeof(DK2MDrawMeshInlineCommand) <= st.bytes.size()) {
+                DK2MDrawMeshInlineCommand draw;
+                std::memcpy(&draw, st.bytes.data() + at, sizeof draw);
+                if (draw.header.size == 0) break;
+                if (draw.header.type == DK2M_COMMAND_DRAW_MESH_INLINE) {
+                    draw.flags |= DK2M_DRAW_MESH_NO_CAST;
+                    std::memcpy(st.bytes.data() + at, &draw, sizeof draw);
+                }
+                at += draw.header.size;
+            }
+        }
         // A room's own colour ([rooms.*] tint: a mod's room has its base's pieces).
         for (std::size_t at = 0; tint != 0xFFFFFFFFu && at + sizeof(DK2MDrawMeshInlineCommand) <= st.bytes.size();) {
             DK2MDrawMeshInlineCommand draw;
