@@ -462,15 +462,38 @@ const dk2::data::SfxMap* Sounds::category(const std::string& name) {
     return (maps_[lc] = std::move(loaded)).get();
 }
 
-void Sounds::cue(const dk2::data::GameDefinitions& defs, const dk2::game::World::SoundCue& c) {
-    if (!audio_.running()) return;
-    float gain = 1.0f;
-    if (!c.everywhere) {
-        const float dx = float(c.at.x) / dk2::game::kTile - listenerX_, dy = float(c.at.y) / dk2::game::kTile - listenerY_;
-        gain = 1.0f - std::sqrt(dx * dx + dy * dy) / std::max(settings_.hearTiles, 1.0f);
-        if (gain <= 0.02f) return;
+void Sounds::cues(const dk2::data::GameDefinitions& defs, const std::vector<dk2::game::World::SoundCue>& batch) {
+    if (!audio_.running() || batch.empty()) return;
+    std::vector<Heard> heard;
+    for (const dk2::game::World::SoundCue& c : batch) {
+        Heard h{{}, c.event, float(c.at.x) / dk2::game::kTile, float(c.at.y) / dk2::game::kTile, 1.0f, c.everywhere};
+        if (!c.everywhere) {
+            const float dx = h.x - listenerX_, dy = h.y - listenerY_;
+            h.gain = 1.0f - std::sqrt(dx * dx + dy * dy) / std::max(settings_.hearTiles, 1.0f);
+            if (h.gain <= 0.02f) continue;
+        }
+        if (const dk2::data::Definition* d = defs.bank(c.bank).find(c.id)) h.category = dk2::data::soundCategory(*d, c.bank);
+        if (!h.category.empty()) heard.push_back(std::move(h));
     }
-    if (const dk2::data::Definition* d = defs.bank(c.bank).find(c.id)) play(dk2::data::soundCategory(*d, c.bank), c.event, gain * settings_.effects * speechDuck_);
+    for (const Heard& h : together(heard, settings_.sameTiles)) play(h.category, h.event, h.gain * settings_.effects * speechDuck_);
+}
+
+std::vector<Sounds::Heard> Sounds::together(const std::vector<Heard>& cues, float tiles) {
+    if (tiles < 0) return cues;
+    std::vector<Heard> out;                               // one of each group, in the order they began
+    std::vector<std::vector<std::pair<float, float>>> at;  // where each group's cues are: the next joins by any of them
+    for (const Heard& c : cues) {
+        std::size_t g = 0;
+        for (; g < out.size(); ++g) {
+            if (out[g].event != c.event || out[g].everywhere != c.everywhere || out[g].category != c.category) continue;
+            if (c.everywhere || std::any_of(at[g].begin(), at[g].end(), [&](const std::pair<float, float>& p) {
+                    return (p.first - c.x) * (p.first - c.x) + (p.second - c.y) * (p.second - c.y) <= tiles * tiles; })) break;
+        }
+        if (g == out.size()) { out.push_back(c); at.emplace_back(); }
+        else if (c.gain > out[g].gain) out[g] = c;
+        at[g].emplace_back(c.x, c.y);
+    }
+    return out;
 }
 
 void Sounds::play(const std::string& categoryName, std::uint16_t eventId, float gain) {

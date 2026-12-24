@@ -243,7 +243,8 @@ bool applyAudio(const toml::value& root, AudioSettings& a, std::string& error) {
     const toml::value& t = root.at("audio");
     if (!t.is_table()) { error = "[audio] must be a table"; return false; }
     for (const auto& [key, field] : {std::pair{"volume", &a.volume}, {"speech", &a.speech}, {"effects", &a.effects},
-                                     {"music", &a.music}, {"interface", &a.interface}, {"hear_tiles", &a.hearTiles}}) {
+                                     {"music", &a.music}, {"interface", &a.interface}, {"hear_tiles", &a.hearTiles},
+                                     {"same_tiles", &a.sameTiles}}) {
         if (!t.contains(key)) continue;
         const toml::value& v = t.at(key);
         if (!v.is_floating() && !v.is_integer()) { error = std::string("audio.") + key + " must be a number"; return false; }

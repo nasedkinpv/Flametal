@@ -77,10 +77,20 @@ public:
     void clearSpeech();  // a new level
     // A sample `name` of the Sfx bank `group/bank` (Global/Imp, ...).
     void sample(const std::string& group, const std::string& bank, const std::string& name, float gain = 1.0f);
-    // The simulation's sound cues (World::sounds): its record's category,
-    // the event's samples (one drawn by weight), quieter with distance from
-    // the listener. NATIVE POLICY: heard within settings' hear_tiles, falling linearly.
-    void cue(const dk2::data::GameDefinitions& defs, const dk2::game::World::SoundCue& c);
+    // The simulation's sound cues (World::sounds) as one frame drained them: each its record's
+    // category, the event's samples (one drawn by weight), quieter with distance from the
+    // listener. NATIVE POLICY: heard within settings' hear_tiles, falling linearly.
+    void cues(const dk2::data::GameDefinitions& defs, const std::vector<dk2::game::World::SoundCue>& batch);
+    // One sound for what happens at once in one place. NATIVE POLICY: cues of the same category and
+    // event in one batch, each within `tiles` of another of them (settings' same_tiles; a dragged
+    // room's tiles, a sold room's, tiles claimed or dug in one tick), are one cue, where the loudest
+    // of them is - N voices of one sample begun on the same frame are that sample N times as loud,
+    // not N sounds. Other sounds, and the same one further off than `tiles`, stay their own; below
+    // 0 nothing is joined. The original has no such batch to join: it builds a dragged area a
+    // diagonal of tiles a tick (0x4C7380), each tile's sound in its own tick (0x4C5C30); what its
+    // sound system does with equal sounds in one tick is not decoded.
+    struct Heard { std::string category; std::uint16_t event = 0; float x = 0, y = 0, gain = 1; bool everywhere = false; };
+    static std::vector<Heard> together(const std::vector<Heard>& cues, float tiles);
     // native-render.toml [audio]: volumes per kind, hearing distance, music track.
     void configure(const native_render_config::AudioSettings& s);
     void click();  // the panel's own click (GUI_BUTTON_DEFAULT 260)

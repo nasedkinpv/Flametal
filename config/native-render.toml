@@ -154,6 +154,7 @@ effects = 0.8                        # creatures, rooms, digging, spells
 music = 0.35
 interface = 0.7                      # panel clicks
 hear_tiles = 14                      # effects fade out to this distance from the camera
+same_tiles = 3                       # one sound set off many times at once (a dragged room's tiles), each within this many tiles of another, plays once; -1: every time
 music_track = "1"                    # Track_1 or Track_3
 
 [effects]                            # visual effects' look (Effects.kwd particles)

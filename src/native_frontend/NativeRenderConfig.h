@@ -133,6 +133,7 @@ struct AudioSettings {
     float volume = 1.0f;          // everything
     float speech = 1.0f, effects = 0.8f, music = 0.35f, interface = 0.7f;
     float hearTiles = 14.0f;      // effects fade out linearly to this distance from the camera
+    float sameTiles = 3.0f;       // one sound set off many times at once, each within this of another: played once (below 0: each)
     std::string musicTrack = "1"; // unused: each level plays its own (Sounds::playMusic)
 };
 

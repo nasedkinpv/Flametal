@@ -124,6 +124,23 @@ int main(int argc, char** argv) {
         for (const auto& v : ui.draw().vertices()) CHECK(std::isfinite(v.x) && std::isfinite(v.y) && v.x > 500 && v.x < 780);
         std::printf("session: original Tablet projects 98 HUD triangles and its sparkle texture loads\n");
     }
+    {  // One sound for a batch (Sounds::together, NATIVE POLICY): a dragged room's tiles are one cue, where the loudest is
+        using Heard = native_game::Sounds::Heard;
+        std::vector<Heard> cues;
+        for (int i = 0; i < 25; ++i) cues.push_back({"bathhouse", 241, 28.5f + float(i % 5), 20.5f + float(i / 5), 0.5f + 0.01f * float(i), false});
+        std::vector<Heard> one = native_game::Sounds::together(cues, 3.0f);
+        CHECK(one.size() == 1 && one[0].gain > 0.739f && one[0].x == 32.5f && one[0].y == 24.5f);
+        cues.push_back({"bathhouse", 241, 40.5f, 20.5f, 0.3f, false});   // the same sound far off: its own
+        cues.push_back({"bathhouse", 245, 30.5f, 22.5f, 0.6f, false});   // another event in the same place
+        cues.push_back({"lair", 241, 30.5f, 22.5f, 0.6f, false});        // another category's
+        cues.push_back({"bathhouse", 241, 0, 0, 1.0f, true});            // heard everywhere, twice: once
+        cues.push_back({"bathhouse", 241, 0, 0, 1.0f, true});
+        one = native_game::Sounds::together(cues, 3.0f);
+        CHECK(one.size() == 5 && one[0].gain > 0.739f && one[1].x == 40.5f && one[2].event == 245 && one[3].category == "lair" && one[4].everywhere);
+        CHECK(native_game::Sounds::together(cues, -1.0f).size() == cues.size());  // same_tiles below 0: every cue
+        CHECK(native_game::Sounds::together(cues, 0.0f).size() == 29);            // 0: only the same spot (the two everywhere)
+        std::printf("session: 25 tiles built at once sound once; the same sound far off, another event and another category sound too\n");
+    }
     native_game::Audio audio;  // never started: silent
     native_game::Sounds sounds(audio, files);
     native_game::CampaignProgress campaign(scratch + "/session_check_campaign.txt");

@@ -1544,8 +1544,8 @@ bool GameSession::frame(std::uint32_t hostSession, double now, Frame& out, std::
                                     dk2::game::World::tileCenter(t % world.width, t / world.width), false});
         }
     }
-    for (const dk2::game::World::SoundCue& c : world.sounds)
-        if (c.everywhere || !fog || seen(c.at)) sounds.cue(defs_, c);
+    if (fog) world.sounds.erase(std::remove_if(world.sounds.begin(), world.sounds.end(), [&](const dk2::game::World::SoundCue& c) { return !c.everywhere && !seen(c.at); }), world.sounds.end());
+    sounds.cues(defs_, world.sounds);  // what the frame's ticks set off, as one batch: a room dragged out is one sound, not its tiles'
     world.sounds.clear();
     adviseCountdown();
     directMusic();
