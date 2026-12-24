@@ -1511,7 +1511,7 @@ bool GameSession::frame(std::uint32_t hostSession, double now, Frame& out, std::
                                            [&](const dk2::game::World::VisualEffect& e) { return !seen(e.at); }),
                             world.effects.end());
     roomEffects(world, now, fog);
-    effects_.take(world.effects);
+    effects_.take(world);
     // Sounds: heard from the camera's spot, those in the fog not at all (as effects).
     sounds.setListener(float(camera_.targetX), float(camera_.targetY));
     {  // a casino's party drowns the music near it (0x4D6270)

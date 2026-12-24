@@ -1,5 +1,7 @@
 #include "Effects.h"
 
+#include "dk2_game/Spells.h"
+
 #include <algorithm>
 #include <array>
 #include <cmath>
@@ -23,6 +25,7 @@ constexpr std::uint32_t kPickOne = 0x400;  // an effect: one of its ids at rando
 // A speed is in 1/65536 of a tile a tick: the record's number (1/4096) added to a position kept sixteen times
 // finer (0x4476E0), so x 20 / 16 tiles a second; each tick the mass comes off the speed up, the same way:
 // x 400 / 16 tiles a second a second.
+constexpr float kBoltSky = 2.5f, kBoltSeconds = 0.4f;  // NATIVE POLICY (Effects.h)
 constexpr float kGravity = 25.0f, kSpeed = 1.25f, kTicks = 20.0f;
 constexpr std::size_t kMaxParticles = 6000, kMaxEmitters = 400;
 
@@ -87,6 +90,11 @@ void Effects::init(const dk2::data::GameDefinitions& defs, CreatureModels& model
         if (d.raw.size() < kArt + 84) continue;
         const std::uint8_t* r = d.raw.data();
         const std::uint8_t type = r[kArt + 80];
+        if (type == 7 && !(le32(r + kArt + 64) & 1u)) {  // lightning (Effects.h); art flag 1 (the gas cloud, the Deconstructor): none - a guess
+            const int lines = le32(r + kArt + 68) == 7 ? 3 : 1;
+            boltShots_[std::uint8_t(d.id)] = lines;
+            if (d.raw.size() >= 188 && le16(r + 186) != 0) boltEffects_[le16(r + 186)] = 1;
+        }
         if (type != kArtAlpha && type != kArtAdditive) continue;  // meshes: WorldStream
         Element a;
         a.art.assign(reinterpret_cast<const char*>(r + kArt), strnlen(reinterpret_cast<const char*>(r + kArt), 64));
@@ -218,12 +226,50 @@ std::vector<dk2::render::PointLight> Effects::lights() const {
         l.steady = 0.9f;  // chosen by its light at its start: fading, it stays with the same draws
         out.push_back(l);
     }
+    // A bolt's flash, at its struck end: blue-white, bright while it lasts. NATIVE POLICY (Effects.h).
+    const auto flash = [&](const Bolt& b, float life) {
+        if (out.size() >= 20) return;
+        dk2::render::PointLight l;
+        l.x = b.b[0]; l.y = b.b[1]; l.z = -1.0f - b.b[2] - 1.2f;  // over the struck end: the floor about it faces it
+        l.r = 0.6f; l.g = 0.85f; l.b = 1.0f;
+        l.radius = 3.9f;
+        l.intensity = 5.0f * std::clamp(b.left / life, 0.0f, 1.0f);
+        l.steady = 5.0f;
+        out.push_back(l);
+    };
+    for (const Bolt& b : bolts_) flash(b, kBoltSeconds);
+    for (const auto& b : shotBolts_) flash(b.second, 0.15f);
     return out;
 }
 
-void Effects::take(std::vector<dk2::game::World::VisualEffect>& effects) {
-    for (const auto& v : effects)
-        spawn(v.effect, v.at.x / float(dk2::game::kTile), v.at.y / float(dk2::game::kTile), v.at.z / float(dk2::game::kTile), 0, v.owner);
+void Effects::take(dk2::game::World& world) {
+    std::vector<dk2::game::World::VisualEffect>& effects = world.effects;
+    const float tile = float(dk2::game::kTile);
+    for (const auto& v : effects) {
+        const float x = v.at.x / tile, y = v.at.y / tile, z = v.at.z / tile;
+        spawn(v.effect, x, y, z, 0, v.owner);
+        if (boltEffects_.count(v.effect) == 0 || bolts_.size() >= 16) continue;
+        // A lightning's strike; its shot acted at once and is not in the world (Shots.cpp launchShot, Spells.cpp), so
+        // whose it was is read back. The keeper's, cast since the last look: one line from above. Else a creature's:
+        // the one struck here names who struck it - three lines from that one, if it stands off (a blow is no bolt).
+        const dk2::game::Player* keeper = world.player(v.owner);
+        bool keepers = false;
+        if (keeper != nullptr)
+            if (const auto cast = keeper->spells.find(dk2::game::spell::kThunderbolt); cast != keeper->spells.end())
+                keepers = cast->second.lastCast != 0 && cast->second.lastCast + 1 >= lastTake_;
+        Bolt bolt{{x, y, kBoltSky}, {x, y, z}, kBoltSeconds, 1};
+        if (!keepers) {
+            const dk2::game::Creature* by = nullptr;
+            for (const dk2::game::Creature& c : world.creatures)
+                if (c.fight.struckAt + 1 >= lastTake_ && c.fight.struckBy != 0 && std::hypot(c.position.x / tile - x, c.position.y / tile - y) < 0.3f)
+                    for (const dk2::game::Creature& o : world.creatures)
+                        if (o.id == c.fight.struckBy) by = &o;
+            if (by == nullptr || std::hypot(by->position.x / tile - x, by->position.y / tile - y) < 1.5f) continue;
+            bolt = {{by->position.x / tile, by->position.y / tile, by->position.z / tile + 0.6f}, {x, y, z}, kBoltSeconds * 0.5f, 3};
+        }
+        bolts_.push_back(bolt);
+    }
+    lastTake_ = world.tick;
     effects.clear();
 }
 
@@ -300,6 +346,21 @@ void Effects::particle(std::uint16_t id, float x, float y, float z, dk2::game::P
 
 void Effects::step(double seconds) {
     const float dt = float(std::clamp(seconds, 0.0, 0.1));
+    if (boltTexture_ == 0 && (!bolts_.empty() || !shotBolts_.empty())) {  // a soft white dot, made once
+        constexpr int kSize = 32;
+        std::vector<std::uint8_t> bgra(std::size_t(kSize) * kSize * 4, 255);
+        for (int y = 0; y < kSize; ++y)
+            for (int x = 0; x < kSize; ++x) {
+                const float dx = (float(x) + 0.5f) / float(kSize) * 2.0f - 1.0f, dy = (float(y) + 0.5f) / float(kSize) * 2.0f - 1.0f;
+                const float r2 = std::min(dx * dx + dy * dy, 1.0f);
+                const float v = 0.6f * std::exp(-r2 * 10.0f) + 0.4f * (1.0f - r2) * (1.0f - r2) * (1.0f - r2);
+                for (int k = 0; k < 3; ++k) bgra[(std::size_t(y) * kSize + x) * 4 + k] = std::uint8_t(std::clamp(v, 0.0f, 1.0f) * 255.0f + 0.5f);
+            }
+        boltTexture_ = models_->addTexture("native_bolt", kSize, kSize, bgra);
+    }
+    for (Bolt& b : bolts_) b.left -= dt;
+    bolts_.erase(std::remove_if(bolts_.begin(), bolts_.end(), [](const Bolt& b) { return b.left <= 0; }), bolts_.end());
+    for (auto it = shotBolts_.begin(); it != shotBolts_.end();) it = (it->second.left -= dt) <= 0 ? shotBolts_.erase(it) : std::next(it);
     for (std::size_t i = 0; i < emitters_.size(); ++i) {  // a tick a twentieth of a second while it lives (generate may grow the list)
         while (float(emitters_[i].ticks) / kTicks <= emitters_[i].age && float(emitters_[i].ticks) / kTicks < emitters_[i].life) {
             ++emitters_[i].ticks;
@@ -352,6 +413,23 @@ void Effects::shots(const dk2::game::World& world, const std::vector<float>& at,
     shotViews_.clear();
     for (std::size_t i = 0; i < world.shots.size() && 3 * i + 2 < at.size(); ++i) {
         const dk2::game::World::Shot& sh = world.shots[i];
+        if (const auto lines = boltShots_.find(sh.shot); lines != boltShots_.end() && !(seen && !seen(sh.at))) {
+            // From its caster's middle to the one it is for (or where it is); with neither, down from a tile over it.
+            const auto middle = [&](dk2::game::EntityId id, float* p) {
+                for (const dk2::game::Creature& c : world.creatures)
+                    if (c.id == id && id != 0) {
+                        p[0] = c.position.x / float(dk2::game::kTile); p[1] = c.position.y / float(dk2::game::kTile);
+                        p[2] = c.position.z / float(dk2::game::kTile) + 0.5f;
+                        return true;
+                    }
+                return false;
+            };
+            Bolt b{{at[3 * i], at[3 * i + 1], at[3 * i + 2] + 1.0f}, {at[3 * i], at[3 * i + 1], at[3 * i + 2]}, 0.15f, lines->second};
+            middle(sh.caster, b.a);
+            middle(sh.target, b.b);
+            if (std::hypot(b.a[0] - b.b[0], b.a[1] - b.b[1], b.a[2] - b.b[2]) < 0.1f) b.a[2] += 1.0f;
+            shotBolts_[sh.caster != 0 ? std::uint64_t(sh.caster) << 8 | sh.shot : std::uint64_t(sh.at.x / 64) << 40 | std::uint64_t(sh.at.y / 64) << 16 | 0x8000u | sh.shot] = b;
+        }
         const auto it = shotArt_.find(sh.shot);
         if (it == shotArt_.end() || (seen && !seen(sh.at)) || !resolve(it->second)) continue;
         const Element& a = it->second;
@@ -364,6 +442,11 @@ std::vector<Effects::View> Effects::view() const {
     std::vector<View> out = shotViews_;
     out.reserve(particles_.size() + shotViews_.size() + extra_.size());
     out.insert(out.end(), extra_.begin(), extra_.end());
+    {  // the bolts: made again a twentieth of a second, as the original's every frame
+        std::uint32_t n = std::uint32_t(ambientClock_ * kTicks) * 2654435761u;
+        for (const Bolt& b : bolts_) boltViews(b, n += 977u, out);
+        for (const auto& b : shotBolts_) boltViews(b.second, n += 977u, out);
+    }
     for (const Particle& p : particles_) {
         const Element& e = *p.e;
         if (e.mesh) continue;  // emitMeshes
@@ -400,6 +483,35 @@ std::vector<Effects::View> Effects::view() const {
                        {rgb[0], rgb[1], rgb[2]}, e.frames[frame], e.additive, e.standing});
     }
     return out;
+}
+
+void Effects::boltViews(const Bolt& bolt, std::uint32_t seed, std::vector<View>& out) const {
+    if (boltTexture_ == 0) return;
+    std::minstd_rand rng(seed | 1u);
+    const auto jitter = [&](float amount) { return (float(rng() % 32768u) / 16384.0f - 1.0f) * amount; };
+    struct P { float x, y, z; };
+    const float fade = std::clamp(bolt.left / 0.12f, 0.0f, 1.0f);
+    // A line: the middle of each half moved by up to 0.094 of its length an axis (0x59F940), down to short pieces;
+    // then soft dots along it, overlapping. A side branch now and then, shorter and thinner.
+    const std::function<void(P, P, int, float)> line = [&](P a, P b, int depth, float size) {
+        const float length = std::hypot(b.x - a.x, b.y - a.y, b.z - a.z);
+        if (depth < 6 && length > 0.12f) {
+            const P m{(a.x + b.x) * 0.5f + jitter(0.094f * length), (a.y + b.y) * 0.5f + jitter(0.094f * length), (a.z + b.z) * 0.5f + jitter(0.094f * length)};
+            line(a, m, depth + 1, size);
+            line(m, b, depth + 1, size);
+            if (depth >= 1 && depth <= 3 && size > 0.03f && rng() % 4u == 0)
+                line(m, {m.x + jitter(0.45f * length), m.y + jitter(0.45f * length), m.z + jitter(0.3f * length) - 0.2f * length}, depth + 2, size * 0.6f);
+            return;
+        }
+        const int steps = std::max(1, int(length / (size * 0.6f)));
+        for (int k = 0; k < steps && out.size() < 6000; ++k) {
+            const float t = float(k) / float(steps);
+            const P p{a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t, a.z + (b.z - a.z) * t};
+            out.push_back({p.x, p.y, p.z, size, size, fade, {0.85f, 0.95f, 1.0f}, boltTexture_, true, true});  // the line
+            if (k % 3 == 0) out.push_back({p.x, p.y, p.z, size * 3.5f, size * 3.5f, fade * 0.22f, {0.45f, 0.7f, 1.0f}, boltTexture_, true, true});  // its glow
+        }
+    };
+    for (int k = 0; k < bolt.strands; ++k) line({bolt.a[0], bolt.a[1], bolt.a[2]}, {bolt.b[0], bolt.b[1], bolt.b[2]}, 0, 0.035f);
 }
 
 // The particles as camera-facing quads. Classic: one draw per texture and

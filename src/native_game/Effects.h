@@ -62,7 +62,7 @@ class Effects {
 public:
     void init(const dk2::data::GameDefinitions& defs, CreatureModels& models);
     // Plays the effects the simulation set off (and empties the list).
-    void take(std::vector<dk2::game::World::VisualEffect>& effects);
+    void take(dk2::game::World& world);  // world.effects, emptied
     // How an owner's effects are tinted (art flag 0x2: the keeper's colour), ARGB.
     std::function<std::uint32_t(dk2::game::PlayerId)> ownerColor;
     void step(double seconds);
@@ -154,6 +154,23 @@ private:
     std::map<std::uint16_t, Element> elements_;
     std::map<std::uint16_t, Element> ownArt_;  // effects' own sprites, by effect id
     std::map<std::uint16_t, Element> shotArt_;  // shots' sprites, by Shots.kwd id
+    // Lightning (Shots.kwd art type 7, a procedural mesh: the keeper's Thunderbolt is its kind 2, the creatures'
+    // Lightning Shot kind 7). The original (0x5A01A0) draws kind 2 as one jagged line and kind 7 as three between
+    // the shot and its caster - or, with none, a point a tile up - made again every frame by midpoint
+    // displacement (0x5A0030 / 0x59F940: each half's middle moved by up to 0.094 of its length an axis, down to
+    // 0.06 of a tile, with branches), as ribbons of the engine's "Lightning" texture. NATIVE POLICY here: the line
+    // is a string of soft additive dots of ours, not ribbons; a spell's lightning acts at once in this
+    // simulation and makes no shot, so its bolt is drawn when its strike's effect arrives (take): the keeper's
+    // from kBoltSky above the floor down to it for kBoltSeconds, a creature's from the creature; a lightning shot
+    // that is in the world (a trap's) is drawn from over it while it lasts; and a bolt lights what is about it.
+    struct Bolt { float a[3], b[3]; float left; int strands; };
+    std::vector<Bolt> bolts_;                    // the spells', timed
+    std::map<std::uint64_t, Bolt> shotBolts_;    // a lightning shot's, by caster and kind; kept a moment after it
+    std::map<std::uint8_t, int> boltShots_;      // Shots.kwd id -> lines
+    std::map<std::uint16_t, int> boltEffects_;   // their hit effects
+    std::uint32_t boltTexture_ = 0;
+    std::uint64_t lastTake_ = 0;                 // the world's tick at the last take
+    void boltViews(const Bolt& bolt, std::uint32_t seed, std::vector<View>& out) const;
     std::vector<View> shotViews_;               // this frame's
     std::vector<View> extra_;
     std::vector<Particle> particles_;
