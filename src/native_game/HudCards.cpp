@@ -280,8 +280,22 @@ void Hud::tileCard(dk2::ui::Ui& ui, const Input& in) {
     value[66] = std::to_string(rule.manaGain);
     if (line == 0 || line >= text_.size() || text_[line].empty()) return;
     // Fill the values; drop each sentence ("  "-separated) still holding an unknown one.
-    std::string shown;
-    const std::string& raw = text_[line];
+    std::string shown, raw = text_[line];
+    if (tile.roomIndex >= 0) {  // a mod's room shares its base's line: put its own name there ("Temples owned" too)
+        const std::uint16_t own = w.rooms[std::size_t(tile.roomIndex)].definition;
+        const auto name = [&](const dk2::data::Definition& d) {  // Rooms.kwd 886: a Text.str id
+            const std::uint16_t id = d.raw.size() >= 888 ? field16(d, 886) : std::uint16_t(0);
+            return id != 0 && id < text_.size() ? text_[id] : std::string();
+        };
+        const std::string to = name(*in.defs.rooms().find(own));
+        if (!to.empty() && raw.find(to) == std::string::npos)
+            for (const dk2::data::Definition& d : in.defs.rooms().all()) {
+                const std::string from = name(d);
+                if (d.id == own || d.raw.size() < 0x376 || field16(d, 0x374) != line || from.empty() || raw.find(from) == std::string::npos) continue;
+                for (std::size_t at = 0; (at = raw.find(from, at)) != std::string::npos; at += to.size()) raw.replace(at, from.size(), to);
+                break;
+            }
+    }
     for (std::size_t at = 0; at < raw.size();) {
         std::size_t end = raw.find(".  ", at);
         end = end == std::string::npos ? raw.size() : end + 1;
