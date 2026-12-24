@@ -1,7 +1,7 @@
 // Every shipped mod that draws a creature by a skinned model (game.toml `model = "<name>"`), held to the
 // contract between a model and the engine (src/native_game/ModelClips.h, mods/MODELS.md):
 // - mod.toml names its kind and describes it;
-// - CREDITS.md names every input its source/inputs.toml lists, each with a licence;
+// - CREDITS.md links the model licence for finished assets or credits every licensed source input;
 // - Data/Models/<model>.glb is read as the game reads it (GltfModel), within its limits (65,535
 //   vertices, 256 joints), every picture a material names (its colour, normal, surface and
 //   occlusion maps) decoded, its bind pose of a creature's height;
@@ -55,6 +55,7 @@ std::string text(const fs::path& path) {
 int main(int argc, char** argv) {
     if (argc < 2) { std::fprintf(stderr, "usage: %s <mods dir>\n", argv[0]); return 2; }
     const std::vector<native_game::ModInfo> mods = native_game::scanMods({argv[1]});
+    const std::string modelLicence = text(fs::path(argv[1]) / "MODEL-LICENSE.md");
     // Every need's clip of every mod (a model's clip may be played at another mod's room: the strip club's pole).
     std::set<std::string> needClips;
     std::map<std::string, dk2::game::GameOverrides> configs;
@@ -79,10 +80,14 @@ int main(int argc, char** argv) {
         } catch (const std::exception& e) {
             fail(m.name, std::string("mod.toml: ") + e.what());
         }
-        // Its credits name every input of its build, each with a licence.
+        // Only the models listed in the asset licence ship without source manifests.
         const std::string credits = text(dir / "CREDITS.md");
         if (credits.empty()) fail(m.name, "no CREDITS.md");
-        try {
+        if (modelLicence.find("`" + m.name + "`") != std::string::npos) {
+            if (credits.find("](../MODEL-LICENSE.md)") == std::string::npos)
+                fail(m.name, "CREDITS.md does not link the model licence");
+            if (fs::exists(dir / "source")) fail(m.name, "finished mod includes a source directory");
+        } else try {
             const toml::value inputs = toml::parse((dir / "source" / "inputs.toml").string());
             if (!inputs.contains("input") || !inputs.at("input").is_array() || inputs.at("input").as_array().empty())
                 fail(m.name, "source/inputs.toml lists no [[input]]");

@@ -16,7 +16,7 @@
 <p align="center">
   <a href="https://youtu.be/ksJNaPA8Bw0"><img src="docs/screenshots/trailer.jpg" width="100%" alt="Watch the Flametal trailer on YouTube"></a>
   <br><strong><a href="https://youtu.be/ksJNaPA8Bw0">Watch the trailer</a></strong> (1:26)
-  <br><em>The modern creature models and HD textures shown are not in the download.
+  <br><em>The desktop download includes the optional creature models. The HD texture pack is separate.
   Music: <a href="https://archive.org/details/jamendo-316908">"Heimdallr"</a> by Ivan Tregub (BER), <a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a>, shortened.</em>
 </p>
 
@@ -63,8 +63,12 @@ to see how the engine chooses an animation for each job.
 
 ![New creatures with models of their own: Dragon, Plague Doctor, Overseer](docs/screenshots/new-creatures.jpg)
 
-*Dragon, Plague Doctor and Overseer. These development captures include optional models
-and an HD texture pack. See the [catalog](mods/CATALOG.md) for the mods in this checkout.*
+*[Dragon](mods/dragon/), [Plague Doctor](mods/plague-doctor/) and [Overseer](mods/overseer/).*
+
+On desktop, open **Options → Mods** before starting a new game. Pick a Modern
+model to change a creature’s appearance without changing its rules, or try
+Dragon with a 25-tile Treasury and 20,000 gold. The [catalog](mods/CATALOG.md)
+lists all 28 mods. The browser build leaves out the nine model mods.
 
 ## Inside the dungeon
 
@@ -164,6 +168,7 @@ Our thanks to:
 ---
 
 Made with love for Dungeon Keeper II, with AI assistance from Fable and Codex.
-Flametal-authored code is licensed under [Apache 2.0](LICENSE). See [NOTICE](NOTICE) and
+Flametal-authored code is licensed under [Apache 2.0](LICENSE). Eight creature models
+have a [separate license](mods/MODEL-LICENSE.md) for use with Flametal. See [NOTICE](NOTICE) and
 [third-party credits](licenses/README.md) for other work. Dungeon Keeper II belongs to
 Electronic Arts. This project is independent and is not endorsed by EA.

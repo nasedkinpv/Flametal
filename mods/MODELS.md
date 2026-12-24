@@ -6,8 +6,8 @@ page is the **contract**: what the engine reads from such a file and what it pla
 one is made**, from a downloaded or commissioned model to a mod. Start with
 [Plague Doctor](plague-doctor/README.md), a new creature based on the Warlock, drawn with
 [BeardenInc's model and credited animations](plague-doctor/CREDITS.md). Its finished GLB is
-enough to run the checks. Some techniques below describe optional models from other builds;
-see [the catalog](CATALOG.md) for what is actually in this tree.
+enough to run the checks. The other eight [model mods](CATALOG.md) ship as
+[finished assets for Flametal](MODEL-LICENSE.md). No export tools are needed to play them.
 
 ## Part 1. The contract
 
@@ -126,8 +126,8 @@ A room's need (`[needs.<key>]`, mods/README.md "Making a new room") may name `cl
 skinned model plays its animation of that name when it has one (with variants, as moves have), before a mesh of
 `[creature_animations.*]`; one without plays the need's `animation`. With `centre = 1` the creature goes to the centre
 of the room's 5x5 first and is drawn there from the tile's centre, facing the map's +y, so a move made about the
-centrepiece lines up with it (mods/modern-mistress's `pole_dance` at the Strip Club's pole: made about the pole, her hands on it and her feet on
-its stage by IK, mods/modern-mistress/source/moves.py). Give such a move one clip, no variants: a variant's turn would
+centrepiece lines up with it (for example, Modern Mistress's `pole_dance` at the Strip Club's pole).
+Give such a move one clip, no variants: a variant's turn would
 cut her from one side of the centrepiece to the other.
 
 ### Props and chains
@@ -218,7 +218,7 @@ lists its meshes (what to take off: a patch of soil, a display stand), its bones
 vertices it moves (what is skinned to what), and its animations. In Blender a glTF character faces -y, so **its left
 is +x**: bones named `Right` may stand on its left - the names lie, the places do not. An automatic rig names its bones
 `Bone_000` ...: render the mesh coloured by each bone's weight (Weight Paint, or a few lines painting each vertex by its
-largest weight) from the front, side and above to see which is which (mods/modern-bile-demon, mods/dragon).
+largest weight) from the front, side and above to see which is which.
 
 ### 3. Make it ready: `prepare_model.py` (stage prepare)
 
@@ -234,7 +234,7 @@ it (mods/plague-doctor).
 
 Each move is a glTF animation named as the game's move (the table above). Three ways to make them:
 
-**4a. A humanoid with clips of its own** (mods/modern-mistress, overseer, modern-horned-reaper). A model made with
+**4a. A humanoid with clips of its own**. A model made with
 Meshy AI comes with clips from Meshy's library, authored for its skeleton. `retarget_ual.py` reads the downloaded file
 as a library of the model's own skeleton, every bone onto itself (`MAPS["own"] = [(b, b) for b in bones]`, `--library
 own=<file>`): its clips come through exactly, with the same trimming, timing, overlays and springs as a library's.
@@ -273,7 +273,7 @@ walks about its room, so a move takes a stretch of it in seconds, `("sty/Drunk_F
 Each move is posed frame by frame with nothing else playing: a model's own animation left playing bleeds into the
 moves (the plague doctor's praying head once spun round in the Bathhouse).
 
-**4c. Anything else, keyed by hand** (mods/modern-bile-demon: no legs; mods/dragon: four legs and wings). First its
+**4c. Anything else, keyed by hand**. First its
 skinning put right by `rig_edit.py` with the mod's `source/rig.py` (stage rig): a part found by flooding the mesh from a
 point (a horn and the weight hanging from it), bones added (a jaw, a belly, a chain of links), soft regions of weight
 (a belly that sags, eased out to nothing), the mesh itself reshaped (`r.reshape`: a fat belly). Positions are written
@@ -307,7 +307,7 @@ source --gamma G` its colours too) - its mesh, skin and moves left byte for byte
 MODEL.glb x --check-uv` says how much of them overlap or are mirrored. Where they do (the plague doctor's 67 %), a
 picture would put one fold's creases on the other: bake it a vertex at a time instead (`bake_ao.py --vertex 1`,
 `model_maps.py --vertex-ao`). `model_maps.py` writes one material's maps onto every material, so it is not for a
-model whose prop has a material of its own (mods/modern-horned-reaper's occlusion is not baked yet).
+model whose prop has a material of its own.
 
 ### 7. Its cards (a new creature)
 
@@ -375,8 +375,10 @@ And the standing check over every shipped mod, under a second:
 build/native-game-release/model_mods_check mods
 ```
 
-It reads each model as the game does and fails a mod whose `mod.toml` has no kind or description, whose `CREDITS.md`
-does not name every input of its `source/inputs.toml` (each with a licence), whose model is past the limits or names a
+For mods listed in [the model licence](MODEL-LICENSE.md), the check requires the licence link in
+`CREDITS.md` and no `source/` directory. For other model mods it checks that each input in
+`source/inputs.toml` has a licence and appears in the credits.
+It reads each model as the game does and fails a mod whose `mod.toml` has no kind or description, whose model is past the limits or names a
 picture it lacks, a move of which falls to the model's first clip, a clip of which no move or need plays, a re-skin
 that brings cards of its own, or a new creature whose cards are missing, named otherwise, not the window's shape (50:114, 1:1) or with a frame painted in; it prints each model's size, maps and which clip plays each move (`=name` a
 fallback, `=idle*` the last one).

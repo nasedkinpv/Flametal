@@ -1,0 +1,23 @@
+# Up to two Overseers can join a keeper with a Torture Chamber (16 tiles) and a Strip Club (9 tiles).
+# Whoever of her keeper's creatures is within 3 tiles of her works 40% faster - research,
+# manufacture, training, an imp's digging - and grows sour at it (the anger a night in the lair
+# clears). She does no work herself but stands where it is done, and takes a place there.
+
+[new_creatures.Overseer]
+base = "Mistress"
+title = "Overseer"
+pool = 2
+attraction = [["Torture Chamber", 16], ["Strip Club", 9]]   # rooms (by name) and their tiles; the first is her favourite
+model = "overseer"                # Data/Models/overseer.glb: her own look and moves, as the designer made her
+portrait = "gui\\creatures\\evil\\overseer-bg"   # textures/gui_creatures_evil_overseer-bg.png (64x128 in the game's; any 1:2)
+icon = "gui\\creatures\\evil\\overseer"         # textures/gui_creatures_evil_overseer.png
+hp = 2600                         # the Mistress: 2000
+pay = 900                         # ... 600
+melee_damage = 520                # ... 480
+aura_tiles = 3
+aura_work_percent = 40
+aura_anger = 40                   # a second; unhappy from about 16000, the lair takes 550 a second off
+# Where she goes of her own accord: wherever others work. She has no rate of her own at any of it.
+happy_jobs = [[4, 40], [3, 30], [5, 30]]   # training 40%, research 30%, manufacture 30%
+hate_job1 = 0                     # the Mistress refuses research and manufacture when set down there;
+hate_job2 = 0                     # the Overseer goes where she is put

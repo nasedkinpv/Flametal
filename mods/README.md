@@ -14,6 +14,12 @@ without touching the original installation. [Browse the examples](CATALOG.md).
 
 ## Where mods live
 
+The desktop [catalog](CATALOG.md) includes six Modern appearances and three new
+creatures with their own models: [Dragon](dragon/), [Overseer](overseer/) and
+[Plague Doctor](plague-doctor/). These mods are ready to play; the browser build
+omits them. See the [model license](MODEL-LICENSE.md) for Dragon, Overseer and
+the Modern models, or [Plague Doctor's credits](plague-doctor/CREDITS.md) for its terms.
+
 A mod is a folder: the shipped ones under `mods/`, the player's own in
 `Mods` of the player's data folder - `~/Library/Application Support/Dungeon Keeper II`
 on macOS, `$XDG_DATA_HOME` (or `~/.local/share`)`/Dungeon Keeper II` on Linux,

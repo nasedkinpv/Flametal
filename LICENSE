@@ -13,6 +13,10 @@ The following distinguishes Flametal from its upstream and the game:
    Until 2026-11-23 these additions were published under the MIT
    License; copies obtained under it keep that grant.
 
+   Exception: the finished GLB assets in the eight mods listed in
+   mods/MODEL-LICENSE.md are licensed separately for use with Flametal.
+   See that notice and each mod's CREDITS.md for terms and attribution.
+
 2. Upstream Flame decompilation and patch layer, inherited from
    https://github.com/DiaLight/Flame — copyright its respective
    authors. Upstream is published without an explicit license; no

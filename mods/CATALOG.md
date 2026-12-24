@@ -10,6 +10,12 @@ See the [mod guide](README.md) to enable one or make your own.
 | [Classic fog](classicfog/) | The fog of war as the original draws it: plain rock over everything unexplored. |
 | [Creature glow](glow/) | Creatures that carry a light glow where it is, flicker and cast shadows. |
 | [Depths](depths/) | A dark dungeon in dense fog: warm light from lava and torches, cold deep water. |
+| [Modern Bile Demon](modern-bile-demon/) | The Bile Demon as the Horned Warlord of the Iron Maw, a modern model. |
+| [Modern Dark Elf](modern-dark-elf/) | The Dark Elf as the Verdant Elven Sentinel, a modern model. |
+| [Modern Fairy](modern-fairy/) | The Fairy as the Emerald Moon Fairy, a modern model. |
+| [Modern Horned Reaper](modern-horned-reaper/) | The Horned Reaper as the Infernal Reaper, a modern model. |
+| [Modern Mistress](modern-mistress/) | The Mistress as the Obsidian Valkyrie, a modern model. |
+| [Modern Salamander](modern-salamander/) | The Salamander as the Sunny Scales, a modern model. |
 | [Relief](relief/) | Stone, gold and gems, brick and floors catch the light. |
 | [Torchlight](torchlight/) | A darker dungeon and a warmer, wider hand light. |
 
@@ -18,8 +24,10 @@ See the [mod guide](README.md) to enable one or make your own.
 | Mod | What it does |
 |---|---|
 | [Bathhouse](bathhouse/) | A new room, a Roman bath: creatures come to soak, mend and calm down - and grow sour without one. |
+| [Dragon](dragon/) | A new creature with a model of its own, after Dungeon Keeper's Dragon. |
 | [Fire Goblin](fire-goblin/) | A new creature: a tougher Goblin that spits fire from level 3. |
 | [Hero Keeper](hero-keeper/) | A side for skirmish: a keeper of the heroes. |
+| [Overseer](overseer/) | A new creature: a Mistress who drives those near her - they work 40% faster and grow sour. |
 | [Plague Doctor](plague-doctor/) | A new creature with a model of its own: a plague doctor who poisons foes, heals friends and studies the dead. |
 | [Strip Club](stripclub/) | A new room: a velvet club with a bar and a dancer's pole. |
 

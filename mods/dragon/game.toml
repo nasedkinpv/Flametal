@@ -1,0 +1,82 @@
+# What it is: the strongest creature a keeper can attract, and the dearest. In Dungeon Keeper the Dragon came to a big
+# Treasury (25 tiles, and a Lair) and was the heaviest thing in the dungeon. Here it makes its home on the gold itself -
+# its bed is a heap of it on a Treasury tile, not a place in the Lair - wants its keeper rich, souring as the gold runs
+# low and calming when there is plenty, eats like three Bile Demons, walks slower than any of them and breathes fire.
+
+# Its bed: a heap of gold on its Treasury tile (the game's own loose-gold mesh, "Gold Pile"), as a bed: the Bile Demon's
+# bed record under a new name and mesh.
+[new_objects."Dragon Hoard"]
+base = "Bile Demon Creature Bed"
+mesh = "Gold Pile"
+
+# Its first spell: fire breath. The Salamander's spit, bigger: a fast gout of flame at a foe three tiles off.
+[new_shots."Dragon Breath"]
+base = "Salamander Spit"
+speed_x4096 = 4506               # 1.1 tiles a turn (the spit's 0.9)
+
+[new_creature_spells."Fire Breath"]
+base = "Salamander Spit"
+shot = "Dragon Breath"
+data1 = 450                      # damage (the Salamander's 150, a Warlock's fireball 300)
+range_x4096 = 12288              # 3 tiles
+recharge_x4096 = 16384           # 4 seconds (the Salamander's 5)
+
+# Its second: hardened scales - the game's Cast Armour on itself and its side in a fight.
+[new_creature_spells."Iron Scales"]
+base = "Cast Armour"
+recharge_x4096 = 40960           # 10 seconds (the original's 5)
+
+# Its third: a firebomb - the Dark Angel's, heavier, slower to come again.
+[new_creature_spells."Dragon Firebomb"]
+base = "Dark Angel Firebomb"
+data1 = 900                      # damage where it lands (the Dark Angel's 600)
+recharge_x4096 = 32768           # 8 seconds (the Dark Angel's 5)
+
+[new_creatures."Dragon"]
+base = "Bile Demon"
+title = "Dragon"
+pool = 1                          # one in every keeper's creature pool
+model = "dragon"                  # Data/Models/dragon.glb
+portrait = "gui\\creatures\\evil\\dragon-bg"   # textures/gui_creatures_evil_dragon-bg.png (the tall card)
+icon = "gui\\creatures\\evil\\dragon"         # textures/gui_creatures_evil_dragon.png (the square)
+sound = "CREATURE_SALAMANDER"     # its voice: the game's other fire-breathing reptile
+# It comes to a Treasury of 25 tiles (Dungeon Keeper's own number) while its keeper holds 20,000 gold; the bigger the
+# Treasury, the likelier (its favourite room's tiles weigh its chance against the others').
+attraction = [["Treasury", 25], ["Gold", 20000]]
+lair_room = "Treasury"            # its bed on a Treasury tile, not in the Lair (mods/README.md)
+lair_object = "Dragon Hoard"
+hoard_gold = 30000                # the gold it wants its keeper to hold: short of it angrier, up to 60 a second with
+hoard_anger = 60                  #   none (unhappy in about four and a half minutes); calmer past it (60 off at 60,000)
+# Numbers against the Bile Demon's, the strongest creature that comes through a portal (Dark Angel: 3000 health,
+# 840 damage, 750 a payday; Bile Demon 6000, 525, 600; the Horned Reaper 6000, 700) - level 1, levels 2-10 scale them:
+hp = 9000                         # 6000
+melee_damage = 950                # 525: its bite
+melee_recharge_turns = 10         # 14: 2.5 seconds between bites
+melee_range = 3686                # 3276: a long neck
+speed = 1434                      # 1638: the slowest walker in the dungeon (0.35 tiles a second)
+run_speed = 2048                  # 2293
+pay = 1200                        # 600: the dearest (King Reginald is paid 1000)
+fear = 1500                       # 300 (the Horned Reaper 1400)
+threat = 600                      # 120 (560)
+hunger_fill = 6                   # chickens a meal (5)
+hunger_seconds = 200              # between meals (220)
+hp_from_chicken = 300             # (200)
+time_awake = 240                  # 270: it sleeps more ...
+time_sleep = 20                   # 9: ... and longer, on its gold
+happy_jobs = [[4, 70], [3, 30]]   # training 70%, research 30% (an old, clever beast; the Bile Demon trains and makes)
+research_per_second = 3           # 0
+manufacture_per_second = 0        # 50
+hate_job1 = 5                     # set down in a Workshop, it will not toil at a bench
+hate_job2 = 0
+spell1 = "Fire Breath"
+spell1_level = 1
+spell2 = "Iron Scales"
+spell2_level = 4
+spell3 = "Dragon Firebomb"
+spell3_level = 7
+# Embers in its throat: a dim, flickering orange glow about its head.
+light_color = 0xFF7A30
+light_radius = 4096               # a tile
+light_height = 1638               # 0.4 tiles up
+light_flags = 2                   # flickering
+light_strength_percent = 30
