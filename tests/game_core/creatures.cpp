@@ -809,19 +809,23 @@ int checkCreatureLife(Context& ctx) {
         const std::int32_t hp = sim.stats(goblin, 1).hp;
         get(gid)->life.health = hp / 2;
         get(gid)->life.mealsNeeded = std::uint8_t(sim.stats(goblin, 1).hungerFill);  // owed a meal: hunger is off
-        int visits = 0, warlockVisits = 0, meals = 0;
+        int visits = 0, warlockVisits = 0, meals = 0, stood = 0, shortest = 1 << 30;
         game::JobKind last = game::JobKind::None;
         for (int i = 0; i < 70 * game::kTicksPerSecond; ++i) {
             sim.tick();
             const game::JobKind now = get(gid)->job.kind;
             visits += now == game::JobKind::Need && last != game::JobKind::Need;
+            // A stay lasts its stay_seconds: the ticks it stands there at its need, each visit that ended.
+            if (now == game::JobKind::Need && get(gid)->motion.activity != game::Activity::Walking) ++stood;
+            else if (stood > 0) { shortest = std::min(shortest, stood); stood = 0; }
             meals += now == game::JobKind::Eat;
             warlockVisits += get(wid)->job.kind == game::JobKind::Need;
             last = now;
         }
-        std::printf("needs: a mod's need took a goblin to the heart %d times in 70 s, health %d -> %d; a warlock %d, meals %d\n", visits,
-                    hp / 2, get(gid)->life.health, warlockVisits, meals);
+        std::printf("needs: a mod's need took a goblin to the heart %d times in 70 s (its shortest stay %d ticks), health %d -> %d; a warlock %d, meals %d\n",
+                    visits, shortest, hp / 2, get(gid)->life.health, warlockVisits, meals);
         CHECK(visits >= 2 && visits <= 3 && get(gid)->life.health >= hp / 2 + 2 * (hp / 5) - 4 && warlockVisits == 0 && meals == 0);
+        CHECK(shortest >= 5 * int(game::kTicksPerSecond) - 1 && shortest <= 5 * int(game::kTicksPerSecond) + 4);  // stay_seconds = 5, nothing cutting it short
         CHECK(get(gid)->life.drunkUntil != 0);  // drunk_percent 100: tipsy after its visit (a goblin has the drunk walk)
         const std::int32_t before = get(wid)->life.anger[std::size_t(game::Anger::Other)];
         data::setAvailability(w.availability, data::AvailabilityKind::Room, 3, casino, data::AvailabilityValue::Available);
