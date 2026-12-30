@@ -735,6 +735,14 @@ void GameSession::selectTool(Tool next) {
 
 void GameSession::touch(std::uint32_t id, dk2::ui::Phase phase, float x, float y) { touches_.push_back({id, phase, x, y}); }
 
+// A mouse over the dungeon, and the player's own view of it: no finger, no scene, no creature's eyes, no menu's hall.
+bool GameSession::scrollsAtEdges(const DK2MInputState& input) const {
+    if ((input.flags & DK2M_INPUT_CURSOR_VALID) == 0u || touchMode_ || setup_.frontEnd || flight_.on || (!cinemaSkipped_ && (widescreen_ || pathPlay_.on))) return false;
+    if (host_.settings != nullptr && !host_.settings->on("interface.edge_scroll")) return false;
+    const dk2::game::Player* me = world_.player(keeper_);
+    return me == nullptr || me->possessing == 0;
+}
+
 GameSession::InputResult GameSession::input(const DK2MInputState& state, std::uint32_t hostSession, double nowSeconds) {
     InputResult result;
     DK2MInputState input = state;
@@ -782,7 +790,22 @@ GameSession::InputResult GameSession::input(const DK2MInputState& state, std::ui
         lastWheel_ = input.wheel_y;
         forCamera.wheel_y = cameraWheel_;
         if (menus_.open()) std::memset(forCamera.keys, 0, sizeof forCamera.keys);
+        const bool edges = !menus_.open() && scrollsAtEdges(input);
+        const double fromX = camera_.targetX, fromY = camera_.targetY;
+        if (edges) {  // the pointer at an edge is that way's arrow held, as the original's
+            const float points = 8 * uiScale_, x = input.cursor_x * float(vpW), y = input.cursor_y * float(vpH);
+            const auto hold = [&](std::uint8_t key) { forCamera.keys[key >> 3] |= std::uint8_t(1u << (key & 7)); };
+            if (x < points) hold(0xCB);
+            if (x >= float(vpW) - points) hold(0xCD);
+            if (y < points) hold(0xC8);
+            if (y >= float(vpH) - points) hold(0xD0);
+        }
         result.cameraStepped = native_world_camera::stepWorldCamera(forCamera, hostSession, std::uint64_t(nowSeconds * 1000.0), camera_, composed_);
+        if (edges) {  // a pointer left at an edge stops at the map's; a view already past it may only come back
+            const auto within = [](double from, double to, double size) { return std::clamp(to, std::min(from, 0.0), std::max(from, size)); };
+            const double x = within(fromX, camera_.targetX, world.width), y = within(fromY, camera_.targetY, world.height);
+            if (x != camera_.targetX || y != camera_.targetY) native_world_camera::focusWorldCamera(x, y, camera_.targetZ, camera_), native_world_camera::composeWorldCamera(camera_, composed_);
+        }
     }
     layer_.setCursor((input.flags & DK2M_INPUT_CURSOR_VALID) != 0u, input.cursor_x, input.cursor_y);
     map_->setOriginalShadows((input.flags & DK2M_INPUT_RT_SHADOWS) == 0u,    // the host traces them meanwhile

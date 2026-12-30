@@ -36,7 +36,7 @@ is a [source target](BUILDING.md), not a download here.
 
 | In a level | Action |
 |---|---|
-| WASD / arrows, wheel over the dungeon | Move the camera, zoom |
+| WASD / arrows or the pointer at a screen edge, wheel over the dungeon | Move the camera, zoom |
 | F5 / F9 | Quick save / quick load |
 | H | Hide or restore the interface for a screenshot |
 | F2 / Esc | Keeper table / pause menu |

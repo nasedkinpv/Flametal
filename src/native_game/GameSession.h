@@ -271,6 +271,7 @@ private:
     std::uint32_t clipsSession_ = ~0u, clipCommandsSent_ = 0;  // the clips the host was sent (CreatureModels::clipCommands)
     std::size_t clipBytesSent_ = 0;
     CreatureModels models_;
+    bool scrollsAtEdges(const DK2MInputState& input) const;
     float uiScale_ = 1;
     // key: a DirectInput scan code held (0 none); scrollY, scrollX: a touchpad's scroll as the step begins, view points
     struct ScriptStep { double t; float x, y; std::uint32_t buttons, key; float scrollY, scrollX; };

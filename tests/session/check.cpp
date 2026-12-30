@@ -10,6 +10,7 @@
 #include "GameFolder.h"
 #include "HudStyle.h"
 
+#include <array>
 #include <cmath>
 #include <cstdio>
 #include <cstring>
@@ -622,6 +623,66 @@ int main(int argc, char** argv) {
         CHECK(back.mods == setup.mods);
         fs::remove_all(roots);
         std::printf("session: mods found, kept on, kept in a save\n");
+    }
+    // A session with its pointer.
+    struct Driven {
+        std::unique_ptr<native_game::GameSession> s;
+        DK2MInputState input{};
+        int frame = 0;
+        native_game::GameSession::Flow step(float x, float y, std::uint32_t buttons, std::string& error) {
+            input.flags = DK2M_INPUT_ACTIVE | DK2M_INPUT_CURSOR_VALID;
+            input.cursor_x = x;
+            input.cursor_y = y;
+            input.buttons = buttons;
+            input.sequence += 2;
+            const double now = frame++ / 60.0;
+            const native_game::GameSession::Flow flow = s->input(input, 1, now).flow;
+            native_game::GameSession::Frame out;
+            if (flow == native_game::GameSession::Flow::Running && !s->frame(1, now, out, error)) std::fprintf(stderr, "frame: %s\n", error.c_str());
+            return flow;
+        }
+        native_game::GameSession::Flow click(float x, float y, std::string& error) {
+            native_game::GameSession::Flow flow = native_game::GameSession::Flow::Running;
+            for (const std::uint32_t b : {0u, 0u, 1u, 1u, 1u, 0u, 0u})
+                if (flow == native_game::GameSession::Flow::Running) flow = step(x, y, b, error);
+            return flow;
+        }
+    };
+    {  // The pointer at an edge of the screen moves the camera that way, a step in from it does not; nor under a menu, nor switched off
+        native_game::Settings own;
+        native_game::SessionHost h{files, sounds, campaign, layer, 1280, 960, 3, false, {}, &own, {}, {}, {}};
+        Driven d;
+        d.s = native_game::GameSession::start(h, setup, std::nullopt, error);
+        CHECK(d.s != nullptr);
+        d.input.host_pid = 1;
+        const auto rest = [&](float x, float y, int frames) {  // how far the camera went, across and into the map
+            native_game::GameSession::Frame before, after;
+            bool ok = d.s->frame(1, d.frame / 60.0, before, error);
+            for (int i = 0; i < frames; ++i) { ++d.input.heartbeat; d.step(x, y, 0, error); }
+            ok = d.s->frame(1, d.frame / 60.0, after, error) && ok;
+            if (!ok) return std::array<float, 2>{NAN, NAN};  // (neither still nor moved: every check on it fails)
+            return std::array<float, 2>{after.camera.view_proj[12] - before.camera.view_proj[12], after.camera.view_proj[13] - before.camera.view_proj[13]};
+        };
+        const auto still = [](const std::array<float, 2>& m) { return std::fabs(m[0]) < 1e-3f && std::fabs(m[1]) < 1e-3f; };
+        rest(0.5f, 0.4f, 30);
+        CHECK(still(rest(0.001f, 0.4f, 20)));  // the opening's own camera is not the player's to move
+        d.click(0.5f, 0.4f, error);            // its bars away
+        rest(0.5f, 0.4f, 30);
+        CHECK(still(rest(0.5f, 0.4f, 30)) && still(rest(0.03f, 0.4f, 30)) && still(rest(0.97f, 0.4f, 30)));
+        const auto left = rest(0.0f, 0.4f, 30), right = rest(0.9999f, 0.4f, 30), up = rest(0.5f, 0.0f, 30), down = rest(0.5f, 0.9999f, 30);
+        std::printf("session: edges left %.2f %.2f right %.2f %.2f up %.2f %.2f down %.2f %.2f\n", double(left[0]), double(left[1]), double(right[0]), double(right[1]),
+                    double(up[0]), double(up[1]), double(down[0]), double(down[1]));
+        CHECK(left[0] > 1 && right[0] < -1 && std::fabs(left[0] + right[0]) < 0.2f && std::fabs(up[1]) > 0.5f && std::fabs(up[1] + down[1]) < 0.2f);
+        rest(0.5f, 0.9999f, 900);
+        CHECK(still(rest(0.5f, 0.9999f, 30)));  // it stops at the map's end, and comes back
+        CHECK(std::fabs(rest(0.5f, 0.0f, 30)[1]) > 0.5f);
+        own.set("interface.edge_scroll", 0);
+        CHECK(still(rest(0.0f, 0.4f, 30)));
+        own.set("interface.edge_scroll", 1);
+        d.input.keys[0] |= 2;  // Esc: the pause menu
+        rest(0.5f, 0.4f, 2);
+        d.input.keys[0] = 0;
+        CHECK(still(rest(0.0f, 0.4f, 30)));
     }
     std::printf("session check: ok\n");
     return 0;

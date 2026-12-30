@@ -64,6 +64,7 @@ const std::vector<SettingSpec>& settingSpecs() {
         number("audio.interface", "Interface", 0, 1, 0.05f, 0.7f, T::Now),
         // Interface.
         toggle("interface.front_end_3d", "3D menu hall", true, T::Restart, "The menu in the game's own hall; off: the plain menu."),
+        toggle("interface.edge_scroll", "Scroll at the screen edges", true, T::Now, "The camera moves while the pointer is at an edge."),
         toggle("interface.dungeon_panel", "Computer keepers' panel (F2)", true, T::Now, "Shown when computers play."),
         choice("interface.indicators", "Creature indicators", {"Off", "When it matters", "Always"}, {0, 1, 2}, 1, T::Now,
                "Health, level and side over creatures: those hurt, fighting or pointed at and, close up, the rest; or all."),

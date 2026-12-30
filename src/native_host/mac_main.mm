@@ -137,7 +137,7 @@ NSEventModifierFlags modifierOf(unsigned short keyCode) {
 - (BOOL)pointer:(NSEvent*)event {
     const NSPoint point = [self convertPoint:event.locationInWindow fromView:nil];
     const CGRect frame = _metalLayer.frame;
-    const BOOL valid = (_input.flags & DK2M_INPUT_ACTIVE) != 0 && !CGRectIsEmpty(frame) && CGRectContainsPoint(frame, point);
+    const BOOL valid = (_input.flags & DK2M_INPUT_ACTIVE) != 0 && !CGRectIsEmpty(frame) && NSMouseInRect(point, frame, self.isFlipped);  // (a pointer against the screen's top is on its upper line)
     if (valid) {
         _input.cursor_x = float((point.x - CGRectGetMinX(frame)) / CGRectGetWidth(frame));
         _input.cursor_y = float(1.0 - (point.y - CGRectGetMinY(frame)) / CGRectGetHeight(frame));
