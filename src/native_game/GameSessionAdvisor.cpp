@@ -1,6 +1,25 @@
 #include "GameSession.h"
 
 namespace native_game {
+namespace {
+
+// The Speech.str line of a message whose rule names none, -1 for none: one a room, else one of the message's.
+int ownLine(std::uint8_t message, const std::string& room) {
+    namespace M = dk2::game::PlayerMessage;
+    if (message == M::kSpellUpgraded) return 393;
+    if (message == M::kTrapsPowerless) return 453;
+    struct Lines { const char* room; int need, full, unreachable; };
+    static constexpr Lines kLines[] = {
+        {"Treasury", 1306, 213, 1312},    {"Lair", 336, 214, 334},         {"Hatchery", 341, 215, 339},   {"Training Room", 1508, 216, 1315},
+        {"Combat Pit", 1509, 217, 1316},  {"Temple", 1510, 218, 1317},     {"Workshop", 1506, 219, 1318}, {"Casino", 1507, 220, 1319},
+        {"Graveyard", 1309, 221, 1320},   {"Torture Chamber", 1310, 223, 1324}, {"Prison", 1311, 224, 390}, {"Library", 1505, 225, 1326},
+        {"Guard Room", 1511, 226, -1}};
+    for (const Lines& l : kLines)
+        if (room == l.room) return message == M::kNeedRoom ? l.need : message == M::kRoomFull ? l.full : message == M::kRoomUnreachable ? l.unreachable : -1;
+    return -1;
+}
+
+}  // namespace
 
 void GameSession::adviseCountdown() {
     const auto& world = world_;
@@ -20,7 +39,7 @@ void GameSession::adviseNotices(double seconds) {
     auto& sounds = host_.sounds;
     // The keeper's messages (World::Notice): the Mentor speaks the original's line for the message
     // (0x4C4600's table at 0x6A0B00: message -> Speech.str line, its sample event + 1 in
-    // speech_mentor); the text is ours where it says more (a room, a spell, an amount), else that line.
+    // speech_mentor); the text is that line, or the one Speech.str has for the room (ownLine).
     for (const dk2::game::World::Notice& n : world.notices) {
         if (n.to != keeper_) continue;
         const dk2::data::Definition* room = n.subject && n.subject < 256 ? defs_.rooms().find(n.subject) : nullptr;
@@ -34,32 +53,22 @@ void GameSession::adviseNotices(double seconds) {
             const dk2::data::Definition* d = defs_.bank(bank).find(std::uint16_t(id));
             return d ? d->name : std::string("something new");
         };
-        const std::string text = n.message == M::kResearched ? "Research complete: " + researched()
-                               : n.message == M::kSpellUpgraded ? researched() + " is stronger now"
-                               : n.message == M::kLibraryFull ? "Your Libraries are full: research waits for room"
-                               : n.message == M::kInterrogated ? "You have interrogated an enemy creature in the Torture Chamber"
-                               : n.message == M::kKeeperInfoDivulged ? "The victim has divulged a rival Keeper's information"
-                               : n.message == M::kMapDivulged ? "The victim has divulged map information"
-                               : n.message == M::kBeingTortured ? "One of your creatures is being tortured"
-                               : n.message == M::kJackpot ? "Jackpot! One of your creatures has won " + std::to_string(n.subject) + " gold"
-                               : n.message == M::kJackpotSlapped ? "Your creatures have noticed your evil actions"
-                               : n.message == M::kJackpotUnpaid ? "A creature has been unable to pick up its jackpot winnings"
-                               : n.message == M::kJackpotMissed ? "Your creatures are angry: a jackpot went unpaid"
-                               : n.message == M::kPrisonOpened ? "Your Prison is open: your Imps will bring captives"
-                               : n.message == M::kPrisonClosed ? "Your Prison is closed: your Imps will take no captives"
-                               : n.message == M::kNeedRoom ? "You need a " + what
-                               : n.message == M::kRoomFull ? "Your " + what + " is full"
-                               : n.message == M::kRoomUnreachable ? "Your " + what + " cannot be reached"
-                               : n.message == M::kCreatureLostToTorture ? "A creature of yours has been turned"
-                               : n.message == M::kCreatureConverted ? "A creature has joined you under torture"
-                               : n.message == M::kSkeletonRisen ? "A prisoner has risen as a Skeleton"
-                               : n.message == M::kJailBreak ? "Your prisoners have broken out!"
-                               : n.message == M::kVampireRisen ? "A Vampire has risen in your Graveyard"
-                               : n.message == M::kTrapsPowerless ? "Your traps need more mana to fire"
-                                                               : std::string();
+        // The game's own words: the line spoken, or for a room its own line; what they leave out after them.
         const auto& rule = world.messageRule(n.message);
+        const int line = rule.speech >= 0 ? rule.speech : ownLine(n.message, room ? room->name : std::string());
+        std::string shown = line >= 0 ? hud_.speechText(std::uint32_t(line)) : std::string();
+        if (n.message == M::kResearched) {  // the line speaks of a spell: for a room, a door or a trap it would be wrong
+            if ((n.subject >> 8) == 4 && !shown.empty()) shown += ": " + researched();
+            else shown = "Research complete: " + researched();
+        } else if (n.message == M::kSpellUpgraded) {
+            shown = shown.empty() ? researched() + " is stronger now" : shown + ": " + researched();
+        } else if (n.message == M::kJackpot && !shown.empty()) {
+            shown += " " + std::to_string(n.subject) + " gold";
+        } else if (shown.empty()) {  // no line of the game's (a mod's room)
+            shown = n.message == M::kNeedRoom ? "You need a " + what : n.message == M::kRoomFull ? "Your " + what + " is full"
+                  : n.message == M::kRoomUnreachable ? "Your " + what + " cannot be reached" : std::string();
+        }
         if (rule.speech >= 0) sounds.advisor(std::uint32_t(rule.speech));
-        const std::string shown = !text.empty() ? text : rule.speech >= 0 ? hud_.speechText(std::uint32_t(rule.speech)) : std::string();
         if (n.message == M::kBattleJoined) hud_.beginBattleCue(seconds);
         else hud_.message(n, rule, shown, world.tick);
     }

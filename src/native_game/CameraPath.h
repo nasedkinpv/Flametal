@@ -55,7 +55,7 @@ inline std::vector<float> load(const std::vector<std::uint8_t>& wad, std::uint32
 }
 
 // The pose at `frame` (fractions between two frames), `originX`, `originY` added to the eye.
-inline bool pose(const std::vector<float>& path, double frame, double originX, double originY, Pose& out, bool mirror = false) {
+inline bool pose(const std::vector<float>& path, double frame, double originX, double originY, Pose& out) {
     const std::size_t n = frames(path);
     if (n == 0) return false;
     const double f = std::fmin(std::fmax(frame, 0.0), double(n - 1));
@@ -70,21 +70,19 @@ inline bool pose(const std::vector<float>& path, double frame, double originX, d
         for (int i = 0; i < 3; ++i) v[i] /= l;
         return true;
     };
-    // The paths' x is the map's, as read (`mirror`: the other reading, kept for measuring). Measured
-    // on thirteen campaign openings (GameSession's NATIVE_PATH line): as read, Level7's ends looking
-    // 0.8 tiles from the keeper's heart and Level12's 6.7 - mirrored, 34 and 41 - and mirrored
-    // Level5's and Level14's fly off the map. (The developers' "left" and "right" for the hall's
-    // views are then the other way about from the camera's own: "2nd right" looks at the low-x bay.)
-    out.eye[0] = mirror ? originX - mix(0) : originX + mix(0);
+    // The eye's x is the map's, as read (the other way about Level5's and Level14's openings fly off the map),
+    // but the axes' x runs against it. Measured: as read, a "turn about a point" (230-234) turns about a place
+    // ten tiles beside it and the creatures' introductions (50-66) look 11 to 95 degrees past the creature;
+    // turned, the first stay within a tile of their point and the second mostly within 5 to 25 degrees. So
+    // the original has them: level 1's opening keeps the heart in the middle, then Lord Antonius.
+    out.eye[0] = originX + mix(0);
     out.eye[1] = mix(1) + originY;
     out.eye[2] = mix(2) + kFloor;
     for (int i = 0; i < 3; ++i) { out.right[i] = mix(3 + i); out.down[i] = mix(6 + i); out.forward[i] = mix(9 + i); }
-    if (mirror) {
-        out.down[0] = -out.down[0];
-        out.forward[0] = -out.forward[0];
-        out.right[1] = -out.right[1];
-        out.right[2] = -out.right[2];
-    }
+    out.down[0] = -out.down[0];
+    out.forward[0] = -out.forward[0];
+    out.right[1] = -out.right[1];  // (and the picture is not mirrored: right stays right)
+    out.right[2] = -out.right[2];
     out.fov = mix(12);
     return unit(out.right) && unit(out.down) && unit(out.forward) && std::isfinite(out.fov);
 }

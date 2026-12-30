@@ -33,6 +33,14 @@ struct MouseGestures {
     std::uint32_t eventsRead = 0;
     bool eventsSeen = false;
 
+    // What the host sent up to now was for another screen (a movie): the next feed() begins after it.
+    void forget(const DK2MInputState& input) {
+        eventsRead = input.event_write;
+        eventsSeen = true;
+        keyStruck.fill(0);
+        wheel = input.wheel_y;
+    }
+
     // The host publishes the cursor in 0..1 of the view (y from the top); the interface works in points.
     void feed(const DK2MInputState& input, float viewW, float viewH, float scale, double now, std::vector<dk2::ui::Gesture>& out) {
         out.clear();

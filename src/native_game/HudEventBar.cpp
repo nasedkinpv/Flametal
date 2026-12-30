@@ -13,7 +13,7 @@ using namespace hud_style;
 
 namespace {
 constexpr std::size_t kMessages = 3;
-constexpr int kMessageSeconds = 12;
+constexpr float kSubtitle = 12;  // the letters' height: small, as the original's
 constexpr double kBattleDelay = 2.0, kBattleHz = 60.0;
 constexpr int kBattleFrames = 32;
 }  // namespace
@@ -40,9 +40,10 @@ void Hud::beginBattleCue(double seconds) {
     if (uiSound) uiSound("GUI_BUTTON_TAB_NEW_COMBAT", 811);
 }
 
-// The ids are indices into the level's .str (LEVEL3.str 2: "Beware, you'd best not delve too far...").
-// NATIVE POLICY: shown for kMessageSeconds, the newest kMessages of them.
-void Hud::scriptEvent(const dk2::game::ScriptEvent& e, std::uint64_t tick) {
+// The ids count the level's lines from one, its .str from nothing: id 2 of level 3 is LEVEL3.str 1, "Lord
+// Avaricious hides within his fortress proud...", what lvlspe02.mp2 says (over all levels the clips' lengths
+// go with the line before: r 0.97, against 0.58 for the line of the id itself).
+void Hud::scriptEvent(const dk2::game::ScriptEvent& e, std::uint64_t tick, std::uint32_t voice) {
     using A = dk2::data::TriggerAction;
     if (e.action == A::FlashButton) {
         if ((e.a >> 16) & 1) flash_ = {int(e.a & 0xFF), int((e.a >> 8) & 0xFF), e.b ? tick + std::uint64_t(e.b) * dk2::game::kTicksPerSecond : 0};
@@ -54,12 +55,11 @@ void Hud::scriptEvent(const dk2::game::ScriptEvent& e, std::uint64_t tick) {
         return;
     }
     if (e.action != A::PlaySpeech && e.action != A::DisplayObjective && e.action != A::DisplayTextString) return;
-    if (e.a < textShift_) return;
-    const std::string& text = levelText_[e.a - textShift_];
-    if (text.empty()) return;
+    if (e.a == 0) return;
+    const std::string& text = levelText_[e.a - 1];
+    if (text.empty() || text == "Placefiller") return;  // a line that was never written
     if (e.action == A::DisplayObjective) { objective_ = text; return; }  // stays shown, not a message
-    messages_.push_back({text, tick + std::uint64_t(kMessageSeconds) * dk2::game::kTicksPerSecond});
-    if (messages_.size() > kMessages) messages_.erase(messages_.begin());
+    subtitles_.push_back({text, voice});
 }
 
 void Hud::message(const dk2::game::World::Notice& n, const dk2::game::PlayerMessageRule& rule,
@@ -234,6 +234,32 @@ void Hud::eventBar(dk2::ui::Ui& ui, const Input& in, const dk2::ui::Rect& panel,
 void Hud::notice(const std::string& text, std::uint64_t tick) {
     messages_.push_back({text, tick + 4ull * dk2::game::kTicksPerSecond});
     if (messages_.size() > kMessages) messages_.erase(messages_.begin());
+}
+
+// What is being said, as long as it is said: in a scene in the lower bar, as the original has it. In play the
+// original shows no words but the message bar's by the panel; ours stand at the foot of the map, just over
+// the panel. NATIVE POLICY: that, and a line with no voice to follow stands for a time by its length.
+void Hud::subtitle(dk2::ui::Ui& ui, const Input& in) {
+    const auto over = [&](const Subtitle& s) {
+        return s.voice != 0 ? s.voice <= in.spokenDone : s.from >= 0 && in.seconds - s.from > 2.0 + 0.06 * double(s.text.size());
+    };
+    subtitles_.erase(std::remove_if(subtitles_.begin(), subtitles_.end(), over), subtitles_.end());
+    auto now = std::find_if(subtitles_.begin(), subtitles_.end(), [&](const Subtitle& s) { return s.voice != 0 && s.voice == in.spokenNow; });
+    if (now == subtitles_.end()) now = std::find_if(subtitles_.begin(), subtitles_.end(), [](const Subtitle& s) { return s.voice == 0; });
+    if (now == subtitles_.end()) return;
+    if (now->from < 0) now->from = in.seconds;
+    const dk2::ui::Vec2 c = ui.canvas();
+    const Rect safe = ui.safeArea();
+    const bool cinema = in.cinema && in.outcome == Input::Outcome::None;
+    constexpr float kLine = kSubtitle + 4;
+    const std::vector<std::string> lines = ui.wrap(now->text, kSubtitle, cinema ? safe.w * 0.94f : std::min(620.0f, safe.w - 2 * kMargin));
+    const float height = float(lines.size()) * kLine;
+    const float foot = in.possessing ? safe.y + safe.h - kMargin - 64 - kText - 34 : dockTop_ > 0 ? dockTop_ - 10 : safe.y + safe.h - 200;
+    float y = cinema ? c.y * 0.88f + std::max(4.0f, (c.y * 0.12f - height) / 2) : foot - height;
+    for (const std::string& line : lines) {
+        label(ui, {safe.x + (safe.w - ui.textWidth(line, kSubtitle)) / 2, y}, line, kSubtitle, rgba(245, 240, 230));
+        y += kLine;
+    }
 }
 
 void Hud::messages(dk2::ui::Ui& ui, const Input& in) {

@@ -106,7 +106,7 @@ float FogOfWar::sightOfEvilRadius(const dk2::game::World& world) const {
     return float(ramp) * std::min(float(p->sightOfEvil.radius), kSightOfEvilPeak);
 }
 
-bool FogOfWar::seen(const dk2::game::World& world, std::int32_t tile) const {
+bool FogOfWar::known(const dk2::game::World& world, std::int32_t tile) const {
     if (world.exploredBy(tile, viewer_)) return true;
     const float r = sightOfEvilRadius(world);
     if (r <= 0.0f) return false;
@@ -116,7 +116,7 @@ bool FogOfWar::seen(const dk2::game::World& world, std::int32_t tile) const {
 }
 
 const dk2::game::World& FogOfWar::view(const dk2::game::World& world) {
-    if (!world.fogOfWar) return world;
+    if (!world.fogOfWar || lifted_) return world;
     if (viewTick_ == world.tick && view_.width == world.width) return view_;
     viewTick_ = world.tick;
     view_.width = world.width;
@@ -186,7 +186,7 @@ const dk2::game::World& FogOfWar::view(const dk2::game::World& world) {
 // rim light, blended, strongest where the mist is half there.
 void FogOfWar::emit(const dk2::game::World& world, const DK2MCameraSetCommand& camera, double seconds,
                     std::vector<std::uint8_t>& out, std::uint32_t& commands) {
-    if (mistTexture_ == 0 || !world.fogOfWar || fogged_.size() != world.tiles.size()) return;
+    if (mistTexture_ == 0 || !world.fogOfWar || lifted_ || fogged_.size() != world.tiles.size()) return;
     const int w = world.width, h = world.height;
     const auto fog = [&](int x, int y) { return x < 0 || y < 0 || x >= w || y >= h || fogged_[y * w + x] != 0; };
     const auto thick = [&](int x, int y) { return x < 0 || y < 0 || x >= w || y >= h ? 1.0f : thick_[std::size_t(y * w + x)]; };

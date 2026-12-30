@@ -20,7 +20,7 @@ namespace native_game {
 // Reaper too (its victory and its chicken stamp, the last four names).
 enum class AnimSlot : int {
     Move = 1, Run = 2, Dragged = 3, Melee = 5, Cast = 6, Die = 7, Happy = 8, Angry = 9, Stunned = 10, InHand = 11, Sleep = 12, Eat = 13, Research = 14,
-    Tortured = 17, Drink = 19, Idle = 20, Manufacture = 22, Pray = 23, FallBack = 24, ElectricChair = 25, GetUp = 27, Dance = 28, Idle2 = 31, Whip = 32, Drunk = 34,
+    Tortured = 17, Drink = 19, Idle = 20, Manufacture = 22, Pray = 23, FallBack = 24, ElectricChair = 25, GetUp = 27, Dance = 28, Entrance = 30, Idle2 = 31, Whip = 32, Drunk = 34,
     ReaperGemIntro = 3, ReaperRoar = 20, ReaperGemPickUp = 23, ReaperStomp = 25,
 };
 
@@ -40,7 +40,7 @@ inline constexpr SlotClips kSlotClips[] = {
     {AnimSlot::Melee, {"melee", "attack", "punch"}},                    // fighting, training, digging, tolling a bell
     {AnimSlot::Cast, {"cast", "spell", "melee", "attack", "punch"}},    // once, from choosing a spell to its going off; held at its end
     {AnimSlot::Die, {"die", "death"}},                                  // once, falling dead or knocked out; its last frame a body's
-    {AnimSlot::Stunned, {"stunned", "idle"}},                           // frozen, dazed
+    {AnimSlot::Stunned, {"stunned", "idle"}},                           // frozen, held in a whirlwind
     {AnimSlot::Happy, {"happy"}},                                       // celebrating, cheering at its spot
     {AnimSlot::Dance, {"dance", "happy"}},                              // at a crypt, at a casino's jackpot
     {AnimSlot::Angry, {"angry"}},                                       // not played
@@ -55,8 +55,9 @@ inline constexpr SlotClips kSlotClips[] = {
     {AnimSlot::Tortured, {"tortured"}},                                 // on a torture wheel
     {AnimSlot::ElectricChair, {"chair", "tortured"}},                   // in the electric chair; the Reaper stamping a chicken
     {AnimSlot::Dragged, {"dragged", "die", "death"}},                   // the Reaper's entrance (its gem intro)
-    {AnimSlot::FallBack, {"fall_back", "die", "death"}},                // not played
-    {AnimSlot::GetUp, {"get_up"}},                                      // not played
+    {AnimSlot::FallBack, {"fall_back", "die", "death"}},                // once, stunned: off its feet, and lying till it gets up
+    {AnimSlot::Entrance, {"entrance", "idle"}},                         // once, out of the portal in the scene that shows a new creature
+    {AnimSlot::GetUp, {"get_up"}},                                      // once, the end of a stun
 };
 
 inline const SlotClips* slotClips(AnimSlot slot) {

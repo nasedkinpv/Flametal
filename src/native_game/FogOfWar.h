@@ -25,7 +25,11 @@ public:
              const native_render_config::FogSettings& settings, dk2::game::PlayerId viewer);
 
     // Explored by the viewer, or inside its Sight of Evil window now.
-    bool seen(const dk2::game::World& world, std::int32_t tile) const;
+    bool known(const dk2::game::World& world, std::int32_t tile) const;
+    // What is drawn: the same, and everything while the fog is lifted.
+    bool seen(const dk2::game::World& world, std::int32_t tile) const { return lifted_ || known(world, tile); }
+    // Lifted for a scripted camera flight: a matter of drawing alone, nothing is explored by it.
+    void lift(bool on) { lifted_ = on; }
     // The world as the viewer may know it: unexplored tiles are the Fog Of
     // War terrain and belong to no room. The world itself when fog is off.
     const dk2::game::World& view(const dk2::game::World& world);
@@ -42,6 +46,7 @@ private:
     std::array<bool, 256> revealedTerrain_{};  // REVEAL_THROUGH_FOG_OF_WAR: drawn as it is where perceived
     std::uint32_t mistTexture_ = 0, rimTexture_ = 0, solidTexture_ = 0, scanTexture_ = 0;
     dk2::game::World view_;
+    bool lifted_ = false;
     std::uint64_t viewTick_ = UINT64_MAX;
     std::vector<std::uint8_t> fogged_;  // per tile, of the last view
     std::vector<std::uint8_t> sensed_;  // per tile: fog one of the viewer's creatures perceives (lit with the Claim Scan colour)

@@ -38,6 +38,7 @@ constexpr HallPaths kHallPaths[] = {
     {259, 260, 261},  // FirstLeft
     {262, 263, 264},  // SecondLeft
     {267, 268, 0},    // PetTable
+    {253, 254, 0},    // Briefing (from the table, not the entry)
 };
 // NATIVE POLICY: the flights at twice the original's thirty frames a second - a menu should answer at once.
 constexpr double kHallFlightSpeed = 2.0;
@@ -201,7 +202,7 @@ void GameSession::resize(std::uint32_t viewW, std::uint32_t viewH) {
     if (viewW == 0 || viewH == 0) return;
     host_.viewW = camera_.width = viewW;
     host_.viewH = camera_.heightPixels = viewH;
-    uiScale_ = interfaceScale(viewH);
+    uiScale_ = interfaceScale(viewH, host_.settings);
 }
 
 // The saved games, newest first (the pause menu's and the level menu's Load).
@@ -518,7 +519,7 @@ bool GameSession::init(std::optional<SaveGame> load, std::string& error) {
         else std::fprintf(stderr, "NATIVE_MODELS model %s: no creature named %s\n", model.c_str(), creature.c_str());
     models_.setImageDirs(host_.imageDirs);
     // The interface: points are frame pixels over uiScale (2 on a 1440-line frame).
-    uiScale_ = interfaceScale(host_.viewH);
+    uiScale_ = interfaceScale(host_.viewH, host_.settings);
     if (!host_.inputScript.empty())
         if (FILE* f = std::fopen(host_.inputScript.c_str(), "r")) {
             char line[160];
@@ -561,6 +562,11 @@ bool GameSession::init(std::optional<SaveGame> load, std::string& error) {
     effects_.ownerColor = [](dk2::game::PlayerId owner) { return ownerColor(owner); };  // the keepers' colours (WorldStream.h)
     effects_.setModern(layer_.settings().effects.modern);
     hud_.loadLevelText(levelName);
+    wonBefore_ = host_.campaign.won(levelName);
+    // A campaign or secret level entered from the menu: what it is about, first.
+    if (!replaying && host_.menu && !setup_.skirmish && !setup_.net() &&
+        !host_.briefed && (host_.campaign.inCampaign(levelName) || dk2::data::lower(levelName).rfind("secret", 0) == 0))
+        hud_.openBriefing();
     hud_.overrideText(overrides_.text);
     if (level_.info.size() >= 0x640D)
         hud_.setOutcomeSpeech(dk2::data::le16(level_.info.data() + 0x6409), dk2::data::le16(level_.info.data() + 0x640B));
@@ -618,7 +624,7 @@ bool GameSession::init(std::optional<SaveGame> load, std::string& error) {
     fogOfWar_.emplace(defs_, models_, layer_, layer_.settings().fog, keeper_);
     liquidShore_.emplace(defs_, simulation.rules(), simulation.balance(), models_, layer_);
     if (setup_.fog) worldStream_.setSeen([this](std::int32_t t) { return fogOfWar_->seen(world_, t); });
-    if (setup_.fog) hud_.setSeen([this](std::int32_t t) { return fogOfWar_->seen(world_, t); });
+    if (setup_.fog) hud_.setSeen([this](std::int32_t t) { return fogOfWar_->known(world_, t); });
     possessPending_ = setup_.possessAtStart;
     if (load) {
         SaveGame& save = *load;
@@ -643,6 +649,7 @@ bool GameSession::init(std::optional<SaveGame> load, std::string& error) {
                 world.sounds.clear();  // a replay is silent
                 world.notices.clear();
             }
+            hud_.endSubtitles();  // what was said before the save
         }
         possessPending_ = false;
         for (const std::string& v : save.view) {  // the view the player saved with, where it still makes sense
@@ -975,12 +982,12 @@ GameSession::InputResult GameSession::input(const DK2MInputState& state, std::ui
     }
     touches_.clear();
     ui_.begin({float(vpW) / uiScale_, float(vpH) / uiScale_}, uiScale_, {}, gestures_);
-    // The hand: over the interface it points; else what it holds or the tool decides.
+    // The hand: what it holds, over the interface too; with nothing in it it points there, else the tool decides.
     Hand hand = Hand::Idle;
     const dk2::game::Player* me = world.player(keeper_);
-    if (wasOnUi_) hand = Hand::Point;
-    else if (me && !me->hand.empty()) hand = Hand::HoldThing;
+    if (me && !me->hand.empty()) hand = Hand::HoldThing;
     else if (me && !me->heldObjects.empty()) hand = me->heldObjects.back().gold > 0 ? Hand::HoldGold : Hand::HoldThing;  // gold in its palm; a chicken pinched
+    else if (wasOnUi_) hand = Hand::Point;
     else if (tool_.kind == Tool::Spell) hand = tool_.id == dk2::game::spell::kPossession ? Hand::Possess : Hand::SpellCast;  // its ring, turning
     else if (!pointed && tool_.kind == Tool::Dig && world.inside(hoverX_, hoverY_) &&
              (simulation.rules()[world.tile(hoverX_, hoverY_).terrain].canDig() ||
@@ -995,6 +1002,7 @@ GameSession::InputResult GameSession::input(const DK2MInputState& state, std::ui
         if (host_.frontEndUi) host_.frontEndUi(ui_, nowSeconds);
         if ((input.flags & DK2M_INPUT_CURSOR_VALID) != 0u && !touchMode_) hud_.pointer(ui_, nowSeconds);
         ui_.end();
+        if (mouse_.buttons == 0 && fingers_.empty()) uiScale_ = interfaceScale(vpH, host_.settings);  // Interface size, as below
         escWasHeld_ = heldKey(input, 0x01);
         hoverX_ = hoverY_ = -1;
         handValid_ = false;                 // no hand's light, no tile picked out under the pointer: it points at the menu
@@ -1007,15 +1015,35 @@ GameSession::InputResult GameSession::input(const DK2MInputState& state, std::ui
     // camera does not follow the paths yet and the keeper may as well play.
     const bool cinema = !cinemaSkipped_ && (widescreen_ || pathPlay_.on);
     Hud::setFingers(host_.fingers || fingersSeen_);
+    // The hand is over everything: with a menu up it is drawn after the menu, not with the HUD under it.
+    const bool handShown = (input.flags & DK2M_INPUT_CURSOR_VALID) != 0u && !touchMode_, menuUp = menus_.open();
+    std::optional<std::array<dk2::ui::Vec2, 4>> ground;  // the view's corners on the floor, clockwise from the top left
+    {
+        std::array<dk2::ui::Vec2, 4> corners;
+        static constexpr float kCorners[4][2] = {{0, 0}, {1, 0}, {1, 1}, {0, 1}};
+        bool all = true;
+        for (std::size_t i = 0; i < corners.size(); ++i) {
+            double x = 0, y = 0;
+            all = all && native_interactive_selection::pickFloor(composed_, kCorners[i][0], kCorners[i][1], x, y);
+            corners[i] = {float(x), float(y)};
+        }
+        if (all) ground = corners;
+    }
+    if (const auto over = outcome(); over != Hud::Input::Outcome::None && !outcomeSaid_) {  // the Mentor on how it ended: the panel's words
+        outcomeSaid_ = true;
+        if (const std::uint16_t said = hud_.outcomeSpeech(over == Hud::Input::Outcome::Won); said != 0) host_.sounds.advisor(said);
+    }
     const Hud::Action act = hud_.frame(
         ui_, {world, simulation, defs_, keeper_, float(camera_.targetX), float(camera_.targetY), pointed, hand,
-              (input.flags & DK2M_INPUT_CURSOR_VALID) != 0u && body == nullptr && !touchMode_, nowSeconds, outcome(), nextLevels_,
+              handShown && body == nullptr && !menuUp, nowSeconds, outcome(),
+              continuesOnMap() ? std::vector<std::string>{} : nextLevels_,  // on the map a branch is picked there
               body != nullptr,
               pointed == 0 && !touchMode_ && !wasOnUi_ && world.inside(hoverX_, hoverY_) &&
                       (!setup_.fog || fogOfWar_->seen(world, hoverY_ * world.width + hoverX_))
                   ? hoverY_ * world.width + hoverX_
                   : -1, touchMode_, composed_.view_proj, simulation.alpha(),
-              host_.settings ? Indicators::Show(int(host_.settings->get("interface.indicators"))) : Indicators::Show::Smart, cinema},
+              host_.settings ? Indicators::Show(int(host_.settings->get("interface.indicators"))) : Indicators::Show::Smart, cinema, ground,
+              host_.sounds.spokenNow(), host_.sounds.spokenDone()},
         picked);
     if (act.skipCinema) cinemaSkipped_ = true;
     if (world.reaperVictory() != nullptr && !(cinema && outcome() == Hud::Input::Outcome::None)) {  // its bars over the interface (a scene's are the Hud's own)
@@ -1027,6 +1055,11 @@ GameSession::InputResult GameSession::input(const DK2MInputState& state, std::ui
         simulation.submit({dk2::game::Command::Kind::PlayOn, keeper_});
         playOnAsked_ = true;
         hud_.notice("The level is won and yours. Play on as long as you like; the heart can still fall.", world.tick);
+    }
+    if (act.continueGame && continuesOnMap()) {  // back to the hall's map: the land conquered, the next to be picked
+        std::fprintf(stderr, "NATIVE_LEVEL_NEXT map\n");
+        result.flow = Flow::Menu;
+        return result;
     }
     if (act.continueGame || act.retry) {  // the level is over: what comes next
         nextLevel_ = act.retry ? setup_.level : act.choice < int(nextLevels_.size()) ? nextLevels_[std::size_t(act.choice)] : std::string();
@@ -1095,6 +1128,7 @@ GameSession::InputResult GameSession::input(const DK2MInputState& state, std::ui
         }
         if (esc && !menus_.open() && body == nullptr) menus_.push(ui::pauseMenu(menuActions()));
         else if (menus_.open()) menus_.frame(ui_, touchMode_ ? dk2::ui::Theme::touch() : dk2::ui::Theme{}, esc);
+        if (menuUp && handShown) hud_.pointer(ui_, nowSeconds);
     }
     escWasHeld_ = heldKey(input, 0x01);
     ui_.end();
@@ -1116,6 +1150,9 @@ GameSession::InputResult GameSession::input(const DK2MInputState& state, std::ui
         }
         hud_.notice("Could not load: " + loadError, world.tick);
     }
+    // The player's Interface size, from the next frame on: not while a button or a finger is down, or its
+    // own slider would move away under the pointer.
+    if (mouse_.buttons == 0 && fingers_.empty()) uiScale_ = interfaceScale(vpH, host_.settings);
     wasOnUi_ = ui_.hovering();
     if (ui_.hovering()) hoverX_ = hoverY_ = -1;
     // The map's gestures: the tool's orders (native_game/MapInput).
@@ -1338,17 +1375,24 @@ bool GameSession::frame(std::uint32_t hostSession, double now, Frame& out, std::
             }
         if (e.action == TA::FollowCameraPath && cameraPaths_.count(e.a) && !setup_.holdCamera)
             if (double x = 0, y = 0; centre(e.b, x, y)) {  // relative to the point's centre, in tiles (0x44A370)
-                pathPlay_ = PathPlay{true, e.a, now, x, y, e.a >= 50 && e.a < 100 ? 7.0 : 0.0};
-                if (statsOn()) {  // both readings of the path's x against the map: where the eye flies, what it looks at
+                const bool intro = e.a >= 50 && e.a < 100;
+                if (!widescreen_ && !pathPlay_.on) cinemaSkipped_ = false;  // a scene of its own: an earlier one tapped away does not hide it
+                pathPlay_ = PathPlay{0, true, e.a, now, x, y, intro ? 7.0 : 0.0};
+                if (intro)  // the newest of the keeper's creatures by the point
+                    for (const dk2::game::Creature& c : world.creatures)
+                        if (c.owner == keeper_ && c.id > pathPlay_.introduced && std::abs(double(c.position.x) / dk2::game::kTile - x) < 3 &&
+                            std::abs(double(c.position.y) / dk2::game::kTile - y) < 3)
+                            pathPlay_.introduced = c.id;
+                if (statsOn()) {  // the path against the map: where the eye flies, what it looks at
                     double hx = 0, hy = 0;
                     cameraTarget(defs_, world, hx, hy, keeper_);
                     const std::vector<float>& path = cameraPaths_[e.a];
-                    for (const bool mirror : {false, true}) {
+                    {
                         int rock = 0, off = 0, n = 0, seen = 0;
                         double sumHeart = 0, endHeart = -1;
                         for (std::size_t f = 0; f < camera_path::frames(path); f += 5) {
                             camera_path::Pose p;
-                            if (!camera_path::pose(path, double(f), x, y, p, mirror)) continue;
+                            if (!camera_path::pose(path, double(f), x, y, p)) continue;
                             ++n;
                             const int tx = int(std::floor(p.eye[0])), ty = int(std::floor(p.eye[1]));
                             if (!world.inside(tx, ty)) ++off;
@@ -1361,8 +1405,8 @@ bool GameSession::frame(std::uint32_t hostSession, double now, Frame& out, std::
                                 ++seen;
                             }
                         }
-                        std::fprintf(stderr, "NATIVE_PATH %s path %u origin %.1f,%.1f heart %.1f,%.1f %s: frames %d in-rock %d off-map %d look-to-heart mean %.2f end %.2f\n",
-                                     setup_.level.c_str(), e.a, x, y, hx, hy, mirror ? "mirrored" : "as-read", n, rock, off, seen ? sumHeart / seen : -1.0, endHeart);
+                        std::fprintf(stderr, "NATIVE_PATH %s path %u origin %.1f,%.1f heart %.1f,%.1f: frames %d in-rock %d off-map %d look-to-heart mean %.2f end %.2f\n",
+                                     setup_.level.c_str(), e.a, x, y, hx, hy, n, rock, off, seen ? sumHeart / seen : -1.0, endHeart);
                     }
                 }
             }
@@ -1376,9 +1420,10 @@ bool GameSession::frame(std::uint32_t hostSession, double now, Frame& out, std::
         std::fprintf(stderr, "NATIVE_SCRIPT {\"tick\":%llu,\"trigger\":%u,\"action\":%u,\"a\":%u,\"b\":%u}\n",
                      static_cast<unsigned long long>(world.tick), e.trigger, unsigned(e.action), e.a, e.b);
         if (e.action == dk2::data::TriggerAction::FlashActionPoint) flashing_[static_cast<std::uint8_t>(e.a)] = e.b != 0;
+        std::uint32_t voice = 0;
         if (e.action == dk2::data::TriggerAction::PlaySpeech)  // the voice of the text the HUD shows (pet dungeons share one bank)
-            sounds.speech(world.script.petDungeon ? std::string("MyPetDungeon") : levelName, e.a);
-        hud_.scriptEvent(e, world.tick);
+            voice = sounds.speech(world.script.petDungeon ? std::string("MyPetDungeon") : levelName, e.a);
+        hud_.scriptEvent(e, world.tick, voice);
         const bool engine = e.trigger == dk2::game::kEngineEvent && e.action == dk2::data::TriggerAction::Information;
         if (engine && e.a == 0x81 && !skirmish) {  // Locate Hidden Land
             host_.campaign.unlockSecretFrom(levelName);
@@ -1390,6 +1435,16 @@ bool GameSession::frame(std::uint32_t hostSession, double now, Frame& out, std::
         }
     }
     world.script.events.clear();
+    // The first of a type the level introduces: its line, as the original speaks it. (Those owned at the start, or in a loaded game, are known.)
+    for (const auto& [type, line] : level_.introductions) {
+        if (std::find(met_.begin(), met_.end(), type) != met_.end()) continue;
+        if (std::none_of(world.creatures.begin(), world.creatures.end(), [&, t = type](const dk2::game::Creature& c) { return c.owner == keeper_ && c.definition == t; })) continue;
+        met_.push_back(type);
+        if (metFirst_) continue;
+        const dk2::game::ScriptEvent said{dk2::data::TriggerAction::PlaySpeech, line, 0, 0};
+        hud_.scriptEvent(said, world.tick, sounds.speech(levelName, line));
+    }
+    metFirst_ = false;
     if (flight_.on) {  // the script's camera glides (smoothstep), then turns about its point
         const double t = std::clamp((now - flight_.start) / flight_.seconds, 0.0, 1.0), k = t * t * (3 - 2 * t);
         camera_.targetX = flight_.fromX + (flight_.toX - flight_.fromX) * k;
@@ -1487,8 +1542,12 @@ bool GameSession::frame(std::uint32_t hostSession, double now, Frame& out, std::
     // Creatures and objects first (they give the shadows' casters), drawn after the ground and its shadows.
     worldStream_.viewCamera = composed_;  // last frame's camera: culls creatures off screen
     if (!(layer_.settings().glow == glow_)) applyGlow();  // a graphics mod switched
+    worldStream_.setEntering(pathPlay_.on && !cinemaSkipped_ && pathPlay_.introduced != 0
+                                 ? WorldStream::Entering{pathPlay_.introduced, float(pathPlay_.originX), float(pathPlay_.originY), now - pathPlay_.start}
+                                 : WorldStream::Entering{});
     worldStream_.build(world, simulation.alpha(), now, worldPart_, worldCommands_);
     // The map as the original draws it (MapRenderer.h).
+    fogOfWar_->lift(pathPlay_.on && !cinemaSkipped_);  // a scripted flight shows the land as it is, as the original does; then the fog is back
     const dk2::game::World& seenWorld = fogOfWar_->view(world);  // unexplored tiles as the Fog Of War terrain
     map_->update(seenWorld);
     map_->setCeiling(possessedId_ != 0 || setup_.ceilingAlways);  // in a body: the ceiling over it (config [ceiling])
@@ -1614,13 +1673,34 @@ bool GameSession::frame(std::uint32_t hostSession, double now, Frame& out, std::
     // stand once found; the fifth is left out.
     if (setup_.frontEnd && feSpotsFound_) {
         const bool lit = std::fmod(now, 1.0) < 0.62;
-        for (const auto& [level, spot] : feSpots_) {
-            const bool won = host_.campaign.won(level), playable = host_.campaign.open(level) && !won;
-            hallPiece("3dmap_" + level, feMapX_, feMapY_, 0, won ? "_D" : "");
-            if (playable && lit) hallPiece("3dmap" + level + "_arrows", feMapX_, feMapY_, 0, "");
+        // The land just won: as it was while the camera comes, then flickering into its conquered look, then the
+        // arrows on. NATIVE POLICY: the flicker and its times are ours.
+        constexpr double kConquerWait = 0.7, kConquerFlicker = 1.4, kConquerStep = 0.14;
+        const std::string turning = dk2::data::lower(host_.conquered);
+        bool turned = turning.empty() || feSpots_.count(turning) == 0, turningLit = false;
+        if (!turned) {
+            if (feConquerAt_ < 0 && feView_ == HallView::Table && feQueue_.empty()) feConquerAt_ = now;
+            const double t = feConquerAt_ < 0 ? 0 : now - feConquerAt_ - kConquerWait;
+            turned = t >= kConquerFlicker;
+            turningLit = t > 0 && int(t / kConquerStep) % 2 == 0;
         }
-        for (int n = 1; n <= 4; ++n)
-            if (host_.campaign.open("Secret" + std::to_string(n))) hallPiece("Secret_Level" + std::to_string(n), feMapX_, feMapY_, 0, "");
+        // The land pointed at rises off the table with the sound of stone, its arrow red and steady, and sinks
+        // back slower. How far (0.025 of a tile) and how long (0.25 s, 1.5 s) from OpenKeeper's notes.
+        const float past = float(std::clamp(now - feLiftAt_, 0.0, 0.1));
+        feLiftAt_ = now;
+        for (const auto& [level, spot] : feSpots_) {
+            const bool pointed = level == fePointed_ && turned;
+            float& up = feLift_[level];
+            if (pointed && up <= 0) host_.sounds.interface("OBJECT_FE_MAP", 810);
+            up = std::clamp(up + (pointed ? past / 0.25f : -past / 1.5f), 0.0f, 1.0f);
+            const float lift = 0.025f * up;
+            const bool secret = level.rfind("secret", 0) == 0;
+            if (secret && !host_.campaign.open(level)) continue;
+            const bool won = host_.campaign.won(level) && (turned || level != turning || turningLit);
+            hallPiece(secret ? "Secret_Level" + level.substr(6) : "3dmap_" + level, feMapX_, feMapY_, 0, won ? "_D" : "", lift);
+            if (turned && (lit || pointed) && host_.campaign.ahead(level))
+                hallPiece("3dmap" + level + "_arrows", feMapX_, feMapY_, 0, "", lift, pointed ? 0xFFFF3C1Eu : 0xFFFFFFFFu);
+        }
         // The pet behind the bars of the hall's low-x bay (the view the paths call "2nd right"), as the game's own pictures of that
         // view have it (BackdropMPD1..6: a dwarf after the first pet dungeon, a taller hero after each
         // further one; none before any). Its place and the heroes' order from OpenKeeper's notes.
@@ -1780,37 +1860,56 @@ void GameSession::hallSpots() {
                 const int ways = n == 6 || n == 15 ? 2 : n == 11 ? 3 : 0;
                 if ((ways == 0) != (way[0] == 0) || (ways != 0 && way[0] - 'a' >= ways)) continue;
                 const std::string level = "level" + std::to_string(n) + way;
-                std::vector<std::uint8_t> scratch;
-                std::uint32_t count = 0;
-                if (!models_.emitMesh("3dmap_" + level, cx, cy, -1.0f, 0, scratch, count)) continue;
-                double sum[3] = {0, 0, 0}, top = 0, vertices = 0;
-                for (std::size_t at = 0; at + sizeof(DK2MDrawMeshInlineCommand) <= scratch.size();) {
-                    DK2MDrawMeshInlineCommand draw;
-                    std::memcpy(&draw, scratch.data() + at, sizeof draw);
-                    if (draw.header.size < sizeof draw || at + draw.header.size > scratch.size()) break;
-                    for (std::uint32_t k = 0; k < draw.vertex_count; ++k) {
-                        DK2MMeshVertex v;
-                        std::memcpy(&v, scratch.data() + at + sizeof draw + std::size_t(k) * sizeof v, sizeof v);
-                        sum[0] += v.px; sum[1] += v.py; sum[2] += v.pz;
-                        top = vertices == 0 ? v.pz : std::min<double>(top, v.pz);
-                        ++vertices;
-                    }
-                    at += draw.header.size;
-                }
-                if (vertices > 0) feSpots_[level] = {float(sum[0] / vertices), float(sum[1] / vertices), float(top)};
+                hallLand(level, "3dmap_" + level, cx, cy);
             }
+        for (int n = 1; n <= 4; ++n) hallLand("secret" + std::to_string(n), "Secret_Level" + std::to_string(n), cx, cy);
     }
+}
+
+// A level's piece of the map: its middle and top, and its triangles for the pointer.
+void GameSession::hallLand(const std::string& level, const std::string& mesh, float cx, float cy) {
+    std::vector<std::uint8_t> scratch;
+    std::uint32_t count = 0;
+    if (!models_.emitMesh(mesh, cx, cy, -1.0f, 0, scratch, count)) return;
+    std::vector<std::array<float, 3>>& land = feLands_[level];
+    double sum[3] = {0, 0, 0}, top = 0, vertices = 0;
+    for (std::size_t at = 0; at + sizeof(DK2MDrawMeshInlineCommand) <= scratch.size();) {
+        DK2MDrawMeshInlineCommand draw;
+        std::memcpy(&draw, scratch.data() + at, sizeof draw);
+        if (draw.header.size < sizeof draw || at + draw.header.size > scratch.size()) break;
+        std::vector<std::array<float, 3>> points;
+        for (std::uint32_t k = 0; k < draw.vertex_count; ++k) {
+            DK2MMeshVertex v;
+            std::memcpy(&v, scratch.data() + at + sizeof draw + std::size_t(k) * sizeof v, sizeof v);
+            sum[0] += v.px; sum[1] += v.py; sum[2] += v.pz;
+            top = vertices == 0 ? v.pz : std::min<double>(top, v.pz);
+            ++vertices;
+            points.push_back({v.px, v.py, v.pz});
+        }
+        const std::size_t indices = at + sizeof draw + std::size_t(draw.vertex_count) * sizeof(DK2MMeshVertex);
+        for (std::uint32_t k = 0; k < draw.index_count / 3 * 3; ++k) {
+            std::uint16_t i = 0;
+            std::memcpy(&i, scratch.data() + indices + std::size_t(k) * sizeof i, sizeof i);
+            land.push_back(i < points.size() ? points[i] : std::array<float, 3>{});
+        }
+        at += draw.header.size;
+    }
+    if (vertices > 0) feSpots_[level] = {float(sum[0] / vertices), float(sum[1] / vertices), float(top)};
 }
 
 // A piece of the hall drawn this frame, a floor's height up; `suffix` picks its materials' other
 // texture by name ("<texture>_D"), where the game has one.
-void GameSession::hallPiece(const std::string& mesh, float x, float y, float yaw, const char* suffix) {
+void GameSession::hallPiece(const std::string& mesh, float x, float y, float yaw, const char* suffix, float lift, std::uint32_t tint) {
     const std::size_t from = stream_.size();
-    if (!models_.emitMesh(mesh, x, y, -1.0f, yaw, stream_, streamCommands_)) return;
+    if (!models_.emitMesh(mesh, x, y, -1.0f - lift, yaw, stream_, streamCommands_)) return;
     for (std::size_t at = from; at + sizeof(DK2MDrawMeshInlineCommand) <= stream_.size();) {
         DK2MDrawMeshInlineCommand draw;
         std::memcpy(&draw, stream_.data() + at, sizeof draw);
         if (draw.header.size < sizeof draw) break;
+        if (tint != 0xFFFFFFFFu) {
+            draw.tint = tint;
+            std::memcpy(stream_.data() + at, &draw, sizeof draw);
+        }
         std::string name;
         for (const ModelTexture& t : models_.textures()) if (t.wireId == draw.texture_id) name = t.name;
         if (!name.empty())
@@ -1825,13 +1924,38 @@ void GameSession::hallPiece(const std::string& mesh, float x, float y, float yaw
 bool GameSession::frontEndSpot(const std::string& level, dk2::ui::Vec2& at) const {
     const auto it = feSpots_.find(dk2::data::lower(level));
     if (it == feSpots_.end()) return false;
+    float depth = 0;
+    const dk2::ui::Vec2 c = ui_.canvas();
+    return hallPoint(it->second, at, depth) && at.x > -0.1f * c.x && at.x < 1.1f * c.x && at.y > -0.1f * c.y && at.y < 1.1f * c.y;
+}
+
+bool GameSession::hallPoint(const std::array<float, 3>& p, dk2::ui::Vec2& at, float& depth) const {
     const float* m = feCamera_.view_proj;  // column-major; the hall's last drawn view (the input step composes the keeper's own in between)
-    const float x = it->second[0], y = it->second[1], z = it->second[2];
-    const float cw = m[3] * x + m[7] * y + m[11] * z + m[15];
-    if (!(cw > 0.05f)) return false;
-    const float cx = (m[0] * x + m[4] * y + m[8] * z + m[12]) / cw, cy = (m[1] * x + m[5] * y + m[9] * z + m[13]) / cw;
+    depth = m[3] * p[0] + m[7] * p[1] + m[11] * p[2] + m[15];
+    if (!(depth > 0.05f)) return false;
+    const float cx = (m[0] * p[0] + m[4] * p[1] + m[8] * p[2] + m[12]) / depth, cy = (m[1] * p[0] + m[5] * p[1] + m[9] * p[2] + m[13]) / depth;
     at = {(cx * 0.5f + 0.5f) * ui_.canvas().x, (0.5f - cy * 0.5f) * ui_.canvas().y};
-    return std::fabs(cx) < 1.2f && std::fabs(cy) < 1.2f;
+    return true;
+}
+
+std::string GameSession::frontEndLand(dk2::ui::Vec2 at) const {
+    std::string found;
+    if (feView_ != HallView::Table || frontEndFlying()) return found;  // the camera is not at the map
+    float nearest = 0;
+    for (const auto& [level, land] : feLands_) {
+        if (level.rfind("secret", 0) == 0 && !host_.campaign.open(level)) continue;  // not found: not there
+        for (std::size_t i = 0; i + 2 < land.size(); i += 3) {
+            dk2::ui::Vec2 p[3];
+            float depth[3];
+            if (!hallPoint(land[i], p[0], depth[0]) || !hallPoint(land[i + 1], p[1], depth[1]) || !hallPoint(land[i + 2], p[2], depth[2])) continue;
+            const auto side = [&](const dk2::ui::Vec2& a, const dk2::ui::Vec2& b) { return (b.x - a.x) * (at.y - a.y) - (b.y - a.y) * (at.x - a.x); };
+            const float u = side(p[1], p[2]), v = side(p[2], p[0]), w = side(p[0], p[1]), area = u + v + w;
+            if (std::fabs(area) < 1e-6f || !((u >= 0 && v >= 0 && w >= 0) || (u <= 0 && v <= 0 && w <= 0))) continue;
+            const float away = area / (u / depth[0] + v / depth[1] + w / depth[2]);  // as far as the piece is under the point
+            if (found.empty() || away < nearest) { found = level; nearest = away; }
+        }
+    }
+    return found;
 }
 
 void GameSession::frontEndGo(HallView view, double now) {
@@ -1839,8 +1963,14 @@ void GameSession::frontEndGo(HallView view, double now) {
     // Every flight starts or ends at the entry: back to it from another view first. A flight under
     // way is let go (the camera cuts to the next one's start: both are at or near the entry).
     feQueue_.clear();
-    if (feView_ != HallView::Entry) feQueue_.push_back(kHallPaths[std::size_t(feView_)].back);
-    if (view != HallView::Entry) feQueue_.push_back(kHallPaths[std::size_t(view)].to);
+    // The briefing alone is reached from the table and left to it.
+    const auto back = [&](HallView v) { if (v != HallView::Entry) feQueue_.push_back(kHallPaths[std::size_t(v)].back); };
+    const auto to = [&](HallView v) { if (v != HallView::Entry) feQueue_.push_back(kHallPaths[std::size_t(v)].to); };
+    HallView from = feView_;
+    if (from == HallView::Briefing) { back(from); from = HallView::Table; }
+    const HallView by = view == HallView::Briefing ? HallView::Table : view;
+    if (from != by) { back(from); to(by); }
+    if (view == HallView::Briefing) to(view);
     feView_ = view;
     feStart_ = now;
 }

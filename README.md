@@ -41,7 +41,7 @@ On desktop, two to four players can also host or join a network game.
 
 **Where it stands.** All 220 stock levels load in the data checks. The first three campaign
 levels have end-to-end win tests. The rest of the campaign still needs playthroughs;
-some creature and AI decisions differ from the original, and movies and full outcome
+some creature and AI decisions differ from the original, and full outcome
 screens are missing. [Platforms and known limits →](docs/BUILDING.md#platforms)
 
 ## Creatures in motion

@@ -210,6 +210,11 @@ bool LevelData::loadFrom(const std::function<std::string(const std::string&)>& p
         triggerId = le16(info.data() + 0x1180);
         ticksPerSecond = le16(info.data() + 0x1182);
     }
+    introductions.clear();
+    if (info.size() >= 0x63E3)
+        for (std::size_t i = 0; i < 8; ++i)
+            if (const std::uint8_t type = info[0x63CB + i]; type != 0)
+                if (const std::uint16_t line = le16(info.data() + 0x63D3 + 2 * i); line != 0) introductions.push_back({type, line});
     return true;
 }
 

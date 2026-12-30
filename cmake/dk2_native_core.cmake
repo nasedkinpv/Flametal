@@ -38,6 +38,7 @@ add_library(dk2_game_core STATIC
     ${REPO_ROOT}/src/shared/dk2_data/Triggers.cpp
     ${REPO_ROOT}/src/shared/dk2_data/Variables.cpp
     ${REPO_ROOT}/src/shared/dk2_data/Text.cpp
+    ${REPO_ROOT}/src/shared/dk2_data/Movie.cpp
     ${REPO_ROOT}/src/shared/dk2_data/DataFiles.cpp
     ${REPO_ROOT}/src/shared/dk2_data/Sound.cpp
     ${REPO_ROOT}/src/shared/dk2_game/World.cpp

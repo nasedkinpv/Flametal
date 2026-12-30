@@ -108,6 +108,7 @@ void Hud::panel(dk2::ui::Ui& ui, const Input& in, Tool& tool, const dk2::game::P
         std::fprintf(stderr, "NATIVE_HUD panel %.0f %.0f %.0f %.0f canvas %.0f %.0f columns %d cell %d pad %d tab %d items %zu\n", dock.x, dock.y,
                      dock.w, dock.h, ui.canvas().x, ui.canvas().y, columns, int(m.cell), int(m.pad), int(m.tab), items_.size());
     }
+    dockTop_ = dock.y;
     ui.press(dock);  // the whole dock keeps taps off the map
     plate(ui, dock);
 

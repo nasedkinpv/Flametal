@@ -25,8 +25,8 @@ inline bool& fingers() {
     return on;
 }
 
-// The measures for a canvas (points; GameSession's interfaceScale keeps it some 600-860 high, so what
-// varies is its width: 4:3 on an iPad, wide on a monitor, small in a small window) and for what works
+// The measures for a canvas (points; GameSession's interfaceScale keeps it some 600-860 high at an
+// Interface size of 100%, more the smaller that is, so what varies is its width: 4:3 on an iPad, wide on a monitor, small in a small window) and for what works
 // it. One set a kind of screen and fixed for it: the dock's height, and so where its tabs are, never
 // depends on what a tab holds.
 // An item's size. Under a pointer 48 points: the original's own proportion (its items are 32 of 480

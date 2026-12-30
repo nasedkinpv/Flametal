@@ -53,7 +53,7 @@ int main(int argc, char** argv) {
     int spells = 0;
     for (int k = 0; k < 3; ++k) spells += st.spells[k].spell != 0 && st.spells[k].minLevel <= body()->level;
     CHECK(spells == 1);  // a Warlock's fireball
-    const float scale = native_game::interfaceScale(H), cw = W / scale, ch = H / scale;
+    const float scale = native_game::interfaceScale(H, nullptr), cw = W / scale, ch = H / scale;
     // The ability bar (Hud::possessionBar): 64-point buttons 6 apart, centred, 12 over the bottom.
     const float x0 = (cw - (float(1 + spells) * 70 - 6)) / 2, barY = (ch - 12 - 32) / ch;
     const auto tap = [&](std::uint32_t finger, float x, float y) {

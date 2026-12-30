@@ -125,6 +125,9 @@ public:
     std::vector<std::uint8_t> info;      // raw level-info section (220)
     std::uint16_t triggerId = 0;          // info +0x1180: root of the level's script
     std::uint16_t ticksPerSecond = 0;     // info +0x1182: original turns per second (4)
+    // info +0x63CB, +0x63D3: up to eight creature types and the level's speech line that introduces each
+    // (the original's "Level Intro Override"); no script speaks these lines.
+    std::vector<std::pair<std::uint8_t, std::uint16_t>> introductions;
     bool hasGlobals = false;             // <Name>Globals.kld exists: level-specific definitions
 
     // The definitions this level plays with: `base` overlaid with the level's

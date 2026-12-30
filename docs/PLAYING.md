@@ -32,6 +32,14 @@ is a [source target](BUILDING.md), not a download here.
   **Join a game** and enter the host address. There is no lobby. Use matching builds,
   game data and gameplay mods. The host leaving ends the session.
 
+## Movies
+
+The game plays the original's movies from your own `Data/Movies` folder: the logo and the
+intro at the start (Options → Interface turns them off), and a level's own after you win it.
+Before it, as in the original, you see what the level unlocked: each new room, trap or door in
+turn, with the narrator's line on it. **View Movies** in the menu shows the ones you have earned.
+Esc, Space, Enter or a click ends one. A folder without them plays as before.
+
 ## Controls
 
 | In a level | Action |

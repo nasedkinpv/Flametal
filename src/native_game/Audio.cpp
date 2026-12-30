@@ -1,6 +1,7 @@
 #include "Audio.h"
 
 #include <algorithm>
+#include <utility>
 #include <cctype>
 #include <chrono>
 #include <cmath>
@@ -333,18 +334,19 @@ void Sounds::configure(const native_render_config::AudioSettings& s) {
 
 void Sounds::click() { play("GUI_BUTTON_DEFAULT", dk2::game::SoundEvent::GuiClick, settings_.interface); }
 
-void Sounds::speech(const std::string& level, std::uint32_t id) {
-    if (!audio_.running()) return;
+std::uint32_t Sounds::speech(const std::string& level, std::uint32_t id) {
+    if (!audio_.running()) return 0;
     const std::string group = "speech_" + lower(level);
     char name[32];
     std::snprintf(name, sizeof name, "lvlspe%02u.mp2", id);
     const dk2::data::SoundBank* b = bank(group, group);
-    if (b == nullptr) return;
+    if (b == nullptr) return 0;
     Pcm pcm = decoded(group + "/" + name, *b, name);
-    if (!pcm) return;
+    if (!pcm) return 0;
     std::fprintf(stderr, "NATIVE_AUDIO speech %s %.1f s\n", name, double(pcm->size()) / 2 / Audio::kRate);
-    speechQueue_.push_back(std::move(pcm));
+    speechQueue_.emplace_back(std::move(pcm), ++lines_);
     update();
+    return lines_;
 }
 
 void Sounds::runGraph(Graph& g, int intensity, float gain) {
@@ -401,8 +403,15 @@ void Sounds::update() {
     }
     if (musicOn_) runGraph(music_, musicIntensity_, musicGain_ * musicDuck_ * speechDuck_);
     runGraph(ambience_, musicIntensity_ > 0 ? 20 : 0, settings_.effects * speechDuck_);
-    if (speechQueue_.empty() || audio_.playing(kSpeechChannel)) return;
-    audio_.play(speechQueue_.front(), settings_.speech, kSpeechChannel);
+    updateSpeech();
+}
+
+void Sounds::updateSpeech() {
+    if (audio_.playing(kSpeechChannel)) return;
+    if (spokenNow_ != 0) spokenDone_ = std::exchange(spokenNow_, 0u);
+    if (speechQueue_.empty()) return;
+    audio_.play(speechQueue_.front().first, settings_.speech, kSpeechChannel);
+    spokenNow_ = speechQueue_.front().second;
     speechQueue_.erase(speechQueue_.begin());
 }
 
@@ -439,7 +448,15 @@ void Sounds::playMusic(std::uint16_t event) {
 
 void Sounds::clearSpeech() {
     speechQueue_.clear();
+    spokenNow_ = 0;
+    spokenDone_ = lines_;
     audio_.stop(kSpeechChannel);
+}
+
+void Sounds::hush() {
+    clearSpeech();
+    audio_.stop(kMusicChannel);
+    audio_.stop(kAmbienceChannel);
 }
 
 const dk2::data::SfxMap* Sounds::category(const std::string& name) {
@@ -501,12 +518,14 @@ void Sounds::play(const std::string& categoryName, std::uint16_t eventId, float 
     if (Pcm pcm = pick(categoryName, eventId)) audio_.play(pcm, std::clamp(gain, 0.0f, 1.0f));
 }
 
-void Sounds::advisor(std::uint32_t index) {
-    if (!audio_.running()) return;
+std::uint32_t Sounds::advisor(std::uint32_t index) {
+    if (!audio_.running()) return 0;
     if (Pcm pcm = pick("speech_mentor", std::uint16_t(index + 1))) {
-        speechQueue_.push_back(std::move(pcm));
-        update();
+        speechQueue_.emplace_back(std::move(pcm), ++lines_);
+        updateSpeech();
+        return lines_;
     }
+    return 0;
 }
 
 Pcm Sounds::pick(const std::string& categoryName, std::uint16_t eventId) {

@@ -16,7 +16,9 @@
 #include "PanelModel.h"
 
 #include <cstdint>
+#include <array>
 #include <functional>
+#include <optional>
 #include <string>
 #include <utility>
 #include <vector>
@@ -51,6 +53,13 @@ public:
 
     // The level's own strings (Text/Default/<LEVEL>.str: speeches, objectives).
     void loadLevelText(const std::string& level);
+    // A level's briefing (Text/Default/<LEVEL>_BRIEFING.str): the mission, the land, the main objective, the sub
+    // objectives; empty for a level with none.
+    static std::vector<std::string> briefing(const dk2::data::DataFiles& files, const std::string& level);
+    // The Mentor's line (Speech.str) of a level won or lost, 0 none.
+    std::uint16_t outcomeSpeech(bool won) const { return won ? wonSpeech_ : lostSpeech_; }
+    // The level's briefing up from the start (a level entered), until its button closes it.
+    void openBriefing() { briefingOpen_ = briefing_.size() != 0; }
     // Mods' Text.str strings ([text] in game.toml).
     void overrideText(const std::vector<std::pair<std::uint32_t, std::string>>& text) {
         for (const auto& [id, s] : text) text_.set(id, s);
@@ -60,9 +69,11 @@ public:
     void setOutcomeSpeech(std::uint16_t won, std::uint16_t lost) { wonSpeech_ = won; lostSpeech_ = lost; }
     // The level script's text events (PlaySpeech, DisplayObjective,
     // DisplayTextString) become messages; an objective stays shown.
-    void scriptEvent(const dk2::game::ScriptEvent& e, std::uint64_t tick);
+    // `voice`: the number of its line in Sounds (0: none is heard).
+    void scriptEvent(const dk2::game::ScriptEvent& e, std::uint64_t tick, std::uint32_t voice = 0);
     // A message of the app's own (saved, loaded) among the script's.
     void notice(const std::string& text, std::uint64_t tick);
+    void endSubtitles() { subtitles_.clear(); }
     const std::string& speechText(std::uint32_t index) const { return speech_[index]; }  // Speech.str
 
     // What the keeper may know of a tile (fog of war, FogOfWar::seen).
@@ -91,6 +102,9 @@ public:
         double alpha = 1;                 // between the last tick and the next
         Indicators::Show indicators = Indicators::Show::Smart;
         bool cinema = false;  // a scripted scene under cinema bars: only its messages, and a tap ends it
+        // Where the view's corners meet the ground (tiles; clockwise from the top left), for the minimap.
+        std::optional<std::array<dk2::ui::Vec2, 4>> ground = {};
+        std::uint32_t spokenNow = 0, spokenDone = 0;  // the voice's lines (Sounds), for the subtitles
     };
     // The panel's tabs (mods and plugins add theirs) and the world's indicators (the same).
     PanelRegistry& panelTabs() { return registry_; }
@@ -135,6 +149,8 @@ private:
     void drawMinimap(const Input& in);
     void minimap(dk2::ui::Ui& ui, const Input& in, dk2::ui::Rect r, Action& action);
     void messages(dk2::ui::Ui& ui, const Input& in);
+    void subtitle(dk2::ui::Ui& ui, const Input& in);
+    void heldTag(dk2::ui::Ui& ui, const Input& in);  // what the hand holds, beside it
     void creatureCard(dk2::ui::Ui& ui, const Input& in);
     void possessionBar(dk2::ui::Ui& ui, const Input& in, Action& action);  // the possessed creature's abilities
     void tileCard(dk2::ui::Ui& ui, const Input& in);  // the room's or the ground's line, its values filled in
@@ -148,10 +164,12 @@ private:
     const dk2::data::DataFiles* files_ = nullptr;
     std::string text(const std::string& file) const { return files_->path("Data/Text/Default/" + file); }
     dk2::data::StringTable text_, levelText_, speech_;
-    std::uint32_t textShift_ = 0;  // My Pet Dungeon: speech id N is level text N - 1
     std::uint16_t wonSpeech_ = 0, lostSpeech_ = 0;
     struct Message { std::string text; std::uint64_t until = 0; };
     std::vector<Message> messages_;
+    struct Subtitle { std::string text; std::uint32_t voice = 0; double from = -1; };
+    std::vector<Subtitle> subtitles_;  // the level's spoken lines, in their order
+    float dockTop_ = 0;                // the panel's upper edge, last frame
     std::string objective_;
     dk2::data::StringTable briefing_;  // <LEVEL>_BRIEFING.str: title, land, objective, hints
     bool briefingOpen_ = false, infoOpen_ = false;

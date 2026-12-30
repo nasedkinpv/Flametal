@@ -21,6 +21,7 @@ struct SettingSpec {
     float min = 0, max = 1, step = 0, fallback = 0;
     std::vector<std::string> options;  // Choice: the words; the value is the index
     std::vector<float> values;         // Choice: what each index stands for (empty: the index itself)
+    bool percent = false;              // Number: shown as a percentage (one that ends at 1 always is)
     // When a change shows: at once, from the next level, after a restart.
     enum class Takes : std::uint8_t { Now, NextLevel, Restart } takes = Takes::Now;
     std::string group() const { return key.substr(0, key.find('.')); }

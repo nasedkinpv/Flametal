@@ -70,11 +70,17 @@ public:
     Sounds(Audio& audio, const dk2::data::DataFiles& files) : audio_(audio), files_(files) {}
     // The script's speech `id` for a level (speech_<level>, lvlspe<id>.mp2):
     // queued behind the one speaking. NATIVE POLICY: one after another.
-    void speech(const std::string& level, std::uint32_t id);
+    // Both give the line's number (from 1, for spokenNow()), 0 when nothing will be heard.
+    std::uint32_t speech(const std::string& level, std::uint32_t id);
     // The Mentor's line `index` of Speech.str (its event index + 1 in speech_mentor), queued as speech.
-    void advisor(std::uint32_t index);
+    std::uint32_t advisor(std::uint32_t index);
+    // The line being spoken, 0 none, and the last one over: what the subtitles follow.
+    std::uint32_t spokenNow() const { return spokenNow_; }
+    std::uint32_t spokenDone() const { return spokenDone_; }
     void update();  // each frame: the next queued speech once the last ends
+    void updateSpeech();  // ... that alone, where no music plays (the unlocks)
     void clearSpeech();  // a new level
+    void hush();         // speech, music and ambience off (a movie); the music goes on from its next segment with update()
     // A sample `name` of the Sfx bank `group/bank` (Global/Imp, ...).
     void sample(const std::string& group, const std::string& bank, const std::string& name, float gain = 1.0f);
     // The simulation's sound cues (World::sounds) as one frame drained them: each its record's
@@ -120,7 +126,8 @@ private:
     const dk2::data::DataFiles& files_;
     std::map<std::string, std::unique_ptr<dk2::data::SoundBank>> banks_;  // nullptr: tried, missing
     std::map<std::string, Pcm> pcm_;
-    std::vector<Pcm> speechQueue_;
+    std::vector<std::pair<Pcm, std::uint32_t>> speechQueue_;  // a line and its number
+    std::uint32_t lines_ = 0, spokenNow_ = 0, spokenDone_ = 0;
     bool musicOn_ = false;
     int musicIntensity_ = 0;
     // A segment graph playing on its channel: the block queued last (0-based, -1 none), stopped when no

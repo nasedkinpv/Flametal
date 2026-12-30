@@ -164,6 +164,7 @@ public:
             return seen_ && !seen_((y / dk2::game::kTile) * world.width + x / dk2::game::kTile);
         };
         prune(turns_, world.creatures.size());
+        if (dazes_.size() > world.creatures.size() + 64) dazes_.clear();
         prune(objects_, world.objects.size());
         prune(bodies_, world.bodies.size());
         prune(shots_, world.shots.size());
@@ -186,6 +187,8 @@ public:
             float heading = between(turns_, c.id, world.tick, {0, 0, 0, c.motion.heading}, alpha).heading, spin = c.captive.spin, roll = c.captive.roll, tilt = c.captive.tilt;
             if (Mount m; ownWheel(world, c, m)) { wx = m.x; wy = m.y; wz = -1.0f - m.z; heading = m.heading; spin = m.spin; roll = m.roll; tilt = m.tilt; }
             else if (onOwnBed(world, c, m)) { wx = m.x; wy = m.y; heading = m.heading; }
+            const bool entering = entering_.id != 0 && c.id == entering_.id && models_ != nullptr && def != nullptr && models_->duration(*def, AnimSlot::Entrance) > 0;
+            if (entering) { wx = entering_.x; wy = entering_.y; wz = -1.0f; heading = 1.5707963f; }
             const Look carried = look(c.definition);
             const Glow* const glow = carried.lightRadius > 0 && glowOf_ ? glowOf_(c.definition) : nullptr;
             if (glow == nullptr) carryLight(carried, c.owner, c.id, wx, wy, wz, seconds);  // lights reach past the view's edge
@@ -202,6 +205,8 @@ public:
                 slot = AnimSlot(needAnimation_(c.job.object));  // at the room of a mod's need: its rule's animation
             const bool down = slot == AnimSlot::Die;  // the fall plays once from when it went down
             const bool casting = slot == AnimSlot::Cast;  // ... and a cast once from when it was decided (held at its end)
+            double dazedAt = 0;
+            const bool dazed = slot == AnimSlot::Stunned && !c.frozen(world.tick) && def != nullptr && daze(world, c, *def, alpha, slot, dazedAt);
             const bool staged = (c.job.kind == dk2::game::JobKind::StompChicken && c.job.nextWork != 0) ||
                                 (c.job.kind == dk2::game::JobKind::ReaperVictory && slot != AnimSlot::Move);
             double phase = down ? (double(world.tick - c.life.downSince) + alpha) / double(dk2::game::kTicksPerSecond)
@@ -217,6 +222,8 @@ public:
                 const auto remaining = c.job.nextWork - std::min(c.job.nextWork, world.tick);
                 phase = std::max(0.0, duration - (double(remaining) - alpha) / double(dk2::game::kTicksPerSecond));
             }
+            if (dazed) phase = dazedAt;
+            if (entering) { slot = AnimSlot::Entrance; phase = entering_.seconds; }
             // With nothing to do it stands still between its idle animations (0x4776C0). NATIVE POLICY: the
             // still pose is idle 1's first frame (the original's standing animation, its slot 39, is not
             // identified); an idle animation runs from its start (Wander.cpp kFidgetSeconds).
@@ -270,7 +277,7 @@ public:
             if (models_ != nullptr) models_->setActor(std::uint64_t(c.id) + 1, worldSeconds);  // carried from its last move into this one
             const bool modelled = models_ != nullptr && def != nullptr &&
                                   models_->emit(*def, slot, phase, wx, wy, wz, heading + float(worldSeconds) * spin, drawn.tint, out, commands,
-                                                !down && !staged && !casting, caster, float(worldSeconds) * roll, tilt, uniqueLook(*def, c), drawn.scale);
+                                                !down && !staged && !casting && !dazed && !entering, caster, float(worldSeconds) * roll, tilt, uniqueLook(*def, c), drawn.scale);
             if (!modelled) box(out, commands, p, c.hero ? 0.22f : 0.18f, c.hero ? 0.6f : 0.45f, ownerColor(c.owner));
             if (glow) carryGlow(*glow, carried, c.owner, c.id, wx, wy, wz, heading + float(worldSeconds) * spin, modelled ? def : nullptr);
             if (models_ != nullptr) models_->setActor(0, worldSeconds);
@@ -725,6 +732,43 @@ private:
         }
         return false;
     }
+public:
+    // The creature a scene introduces (camera paths 50-66), `seconds` into it: drawn coming out of the portal at
+    // `x`, `y` (its Entrance move, which these paths are filmed about), then standing there till the scene is
+    // over. NATIVE POLICY: only drawn so - the simulation has it on its way already, and the scene's end cuts to it.
+    struct Entering { dk2::game::EntityId id = 0; float x = 0, y = 0; double seconds = 0; };
+    void setEntering(const Entering& e) { entering_ = e; }
+
+private:
+    Entering entering_;
+    // Stunned: it falls on its back, lies there and gets up in time for the stun's end, `at` seconds into the
+    // move `slot`. NATIVE POLICY: the original stuns between the fall and the getting up, so its creature is down
+    // for longer; here both are within the stun, faster where it is short (a Goblin's second). Struck again
+    // while it lies it stays down. One held in a whirlwind (a cyclone's 5 ticks, over and over) only spins.
+    bool daze(const dk2::game::World& w, const dk2::game::Creature& c, const dk2::data::Definition& def, double alpha, AnimSlot& slot, double& at) {
+        using dk2::game::kTicksPerSecond;
+        if (models_ == nullptr || defs_ == nullptr) return false;
+        for (const dk2::game::World::Shot& s : w.shots) {
+            const dk2::data::Definition* shot = defs_->bank(dk2::data::DefinitionKind::Shots).find(s.shot);
+            constexpr std::size_t kProcess = 0xC7;
+            constexpr std::uint8_t kCyclone = 0x11;
+            if (shot == nullptr || shot->raw.size() <= kProcess || shot->raw[kProcess] != kCyclone) continue;
+            if (std::hypot(double(c.position.x - s.at.x), double(c.position.y - s.at.y)) <= (std::max(s.data1, 1) + 1.0) * dk2::game::kTile) return false;
+        }
+        const double fall = models_->duration(def, AnimSlot::FallBack), rise = models_->duration(def, AnimSlot::GetUp);
+        if (fall <= 0 || rise <= 0) return false;
+        Daze& d = dazes_[c.id];
+        if (d.since != c.life.stunnedSince) d = {c.life.stunnedSince, d.lying && w.tick <= d.seen + 2, w.tick, d.lying};
+        d.seen = w.tick;
+        const double length = double(c.life.stunnedUntil - c.life.stunnedSince) / kTicksPerSecond;
+        const double t = (double(w.tick - c.life.stunnedSince) + alpha) / kTicksPerSecond, left = length - t;
+        const double speed = std::max(1.0, ((d.wasDown ? 0 : fall) + rise) / std::max(length, 0.05));
+        const bool falling = !d.wasDown && t * speed < fall, rising = !falling && left * speed < rise;
+        d.lying = !falling && !rising;
+        slot = rising ? AnimSlot::GetUp : AnimSlot::FallBack;
+        at = falling ? t * speed : rising ? rise - left * speed : 1e6;
+        return true;
+    }
     // Asleep in its lair: drawn on its bed, as the bed faces (creature models a quarter round from objects) - the
     // original draws its own "in bed" art there (Creatures.kwd slot 12, which the Mistress's names as her bed's), while
     // the walk to it may end at the bed's edge. NATIVE POLICY: only drawn so.
@@ -744,8 +788,7 @@ private:
     static AnimSlot animationFor(const dk2::game::World& world, const dk2::game::Creature& c, std::uint64_t now) {
         if (c.life.unconsciousUntil != 0 && c.life.health < 1) return AnimSlot::Die;  // knocked out
         if (c.frozen(now)) return AnimSlot::Stunned;
-        // Dazed (dropped off its rooms, struck by lightning; 0x46f194): its stun move. NATIVE POLICY: the
-        // original also plays its fall and its getting up about it (Defeated.cpp stun()); here it stands dazed.
+        // Dazed (dropped off its rooms, struck by lightning; 0x46f194): draw() makes a fall, lying and getting up of it.
         if (c.stunned(now)) return AnimSlot::Stunned;
         if (c.captive.place == dk2::game::Creature::Captivity::Place::Torture)  // on the wheel (action 36) or the chair (37)
             return c.captive.device == 61 ? AnimSlot::ElectricChair : AnimSlot::Tortured;
@@ -798,6 +841,8 @@ private:
     // Each creature's walk clip, run by the way it goes (below): its phase and when it was last drawn.
     struct Stride { double phase = 0, at = -1; };
     std::unordered_map<dk2::game::EntityId, Stride> strides_;
+    struct Daze { std::uint64_t since = 0; bool wasDown = false; std::uint64_t seen = 0; bool lying = false; };
+    std::unordered_map<dk2::game::EntityId, Daze> dazes_;
 public:
     // What the simulation moves on its ticks (20 a second) drawn between its last two, by the fraction of the
     // next one gone (alpha), as a creature's place is (Creature::previous): a creature's heading, and an object's,

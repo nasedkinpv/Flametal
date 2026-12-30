@@ -76,8 +76,8 @@ public:
             }
             case SettingSpec::Kind::Number: {
                 char shown[24];
-                std::snprintf(shown, sizeof shown, spec.max <= 1 && spec.step < 1 ? "%.0f%%" : spec.step >= 1 ? "%.0f" : "%.2f",
-                              double(spec.max <= 1 && spec.step < 1 ? v * 100 : v));
+                const bool percent = spec.percent || (spec.max <= 1 && spec.step < 1);
+                std::snprintf(shown, sizeof shown, percent ? "%.0f%%" : spec.step >= 1 ? "%.0f" : "%.2f", double(percent ? v * 100 : v));
                 moved = w::slider(ui, t, r, label, v, spec.min, spec.max, spec.step, shown);
                 break;
             }

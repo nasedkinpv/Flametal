@@ -90,8 +90,9 @@ it takes:
 | `chair` | chair, tortured | a prisoner in the electric chair, sitting at its origin |
 | `angry` | angry | not played yet |
 | `dragged` | dragged, die, death | not played yet |
-| `fall_back` | fall_back, die, death | not played yet |
-| `get_up` | get_up | not played yet |
+| `fall_back` | fall_back, die, death | stunned: the fall, then lying on its last frame |
+| `get_up` | get_up | the end of a stun: back on its feet |
+| `entrance` | entrance, idle | once, out of the portal in the scene that shows a new creature |
 
 The original numbers its moves by slot, and some creatures reuse a slot for a move of their own; a model for one of
 them names that clip as the slot's move:

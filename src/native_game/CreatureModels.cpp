@@ -588,6 +588,10 @@ double CreatureModels::duration(const dk2::data::Definition& record, std::size_t
     return anim == nullptr || anim->fps <= 0 ? 0 : anim->frames / anim->fps;
 }
 
+double CreatureModels::duration(const dk2::data::Definition& creature, AnimSlot slot) {
+    return duration(creature, kArtResources + std::size_t(slot) * kArtResourceBytes);
+}
+
 // A mod's own mesh under a renamed art (art_to...), else its base's (art_from...) when the mod
 // ships none of that name.
 std::string CreatureModels::meshName(const std::string& name) const {

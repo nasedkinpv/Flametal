@@ -36,6 +36,10 @@ SettingSpec choice(std::string key, std::string label, std::vector<std::string> 
     s.min = 0; s.max = float(s.options.size() - 1); s.step = 1; s.fallback = float(fallback); s.takes = takes;
     return s;
 }
+SettingSpec percent(SettingSpec s) {
+    s.percent = true;
+    return s;
+}
 }  // namespace
 
 const std::vector<SettingSpec>& settingSpecs() {
@@ -63,7 +67,9 @@ const std::vector<SettingSpec>& settingSpecs() {
         number("audio.music", "Music", 0, 1, 0.05f, 0.35f, T::Now),
         number("audio.interface", "Interface", 0, 1, 0.05f, 0.7f, T::Now),
         // Interface.
+        percent(number("interface.size", "Interface size", 0.6f, 1.2f, 0.05f, 0.8f, T::Now, "The panel, the menus and their words.")),
         toggle("interface.front_end_3d", "3D menu hall", true, T::Restart, "The menu in the game's own hall; off: the plain menu."),
+        toggle("interface.intro_movies", "Intro movies at start", true, T::Restart, "The Bullfrog logo and the intro; Esc or a click ends one."),
         toggle("interface.dungeon_panel", "Computer keepers' panel (F2)", true, T::Now, "Shown when computers play."),
         choice("interface.indicators", "Creature indicators", {"Off", "When it matters", "Always"}, {0, 1, 2}, 1, T::Now,
                "Health, level and side over creatures: those hurt, fighting or pointed at and, close up, the rest; or all."),

@@ -1,5 +1,6 @@
 #include "Hud.h"
 #include "HudStyle.h"
+#include "MinimapView.h"
 #include "dk2_ui/Widgets.h"
 
 #include "dk2_game/Defences.h"
@@ -19,6 +20,7 @@
 #include <cstdio>
 #include <cstring>
 #include <fstream>
+#include <set>
 
 namespace native_game {
 namespace {
@@ -38,6 +40,20 @@ template <class T> void put(std::vector<std::uint8_t>& out, const T& v) {
 }
 
 }  // namespace
+
+// Two entries of an archive (here a copy in memory) under one name are refused by the lookup as ambiguous
+// (FrontEnd.WAD: Cancel.png, the menus' cross and the parchment's): the later ones' names are struck out.
+static void firstOfEachName(std::vector<std::uint8_t>& wad) {
+    const auto word = [&](std::size_t at) { std::uint32_t v = 0; std::memcpy(&v, wad.data() + at, 4); return std::size_t(v); };
+    constexpr std::size_t kCount = 0x48, kEntries = 0x58, kEntry = 40;
+    if (wad.size() < kEntries) return;
+    std::set<std::string> seen;
+    for (std::size_t i = 0, n = word(kCount); i < n && kEntries + (i + 1) * kEntry <= wad.size(); ++i) {
+        const std::size_t name = word(kEntries + i * kEntry + 4), length = word(kEntries + i * kEntry + 8);
+        if (length == 0 || name > wad.size() || length > wad.size() - name) return;
+        if (!seen.insert(std::string(wad.begin() + std::ptrdiff_t(name), wad.begin() + std::ptrdiff_t(name + length))).second) wad[name] = '?';
+    }
+}
 
 bool Hud::init(const dk2::data::DataFiles& files, CreatureModels& models, dk2::ui::Ui& ui, std::string& error) {
     models_ = &models;
@@ -90,10 +106,24 @@ bool Hud::init(const dk2::data::DataFiles& files, CreatureModels& models, dk2::u
     // file name, for the screens that ask (Ui::needPictures); the archive is read while they load.
     ui.loadPictures = [files = &files, models = &models](const std::vector<std::string>& names) {
         std::vector<dk2::ui::Ui::Picture> out(names.size());
-        const std::vector<std::uint8_t> wad = readAll(files->path("Data/FrontEnd.WAD"));
+        std::vector<std::uint8_t> wad = readAll(files->path("Data/FrontEnd.WAD"));
+        firstOfEachName(wad);
         // A folder's first entry carries the folder's name, the rest only their own.
-        static const char* kFolders[] = {"", "2d-BG\\", "Obj_Shots\\", "Buttons\\", "BG_Tiles\\", "TitleScreen\\"};
-        for (std::size_t i = 0; i < names.size(); ++i)
+        static const char* kFolders[] = {"", "2d-BG\\", "Obj_Shots\\", "Buttons\\", "BG_Tiles\\", "TitleScreen\\", "Mov_Shots\\"};
+        for (std::size_t i = 0; i < names.size(); ++i) {
+            if (names[i].rfind("map:", 0) == 0) {  // a map's own picture, as the original's map screen has it: 24-bit, its rows from the bottom
+                const std::vector<std::uint8_t> bmp = readAll(files->path("Data/editor/maps/Thumbnails/" + names[i].substr(4) + "144.bmp"));
+                if (bmp.size() < 54 || bmp[0] != 'B' || bmp[1] != 'M') continue;
+                const std::size_t from = dk2::data::le32(bmp.data() + 10), w = dk2::data::le32(bmp.data() + 18), h = dk2::data::le32(bmp.data() + 22);
+                const std::size_t stride = (w * 3 + 3) / 4 * 4;
+                if (w == 0 || h == 0 || w > 1024 || h > 1024 || dk2::data::le16(bmp.data() + 28) != 24 || dk2::data::le32(bmp.data() + 30) != 0 ||
+                    from > bmp.size() || bmp.size() - from < stride * h) continue;
+                std::vector<std::uint8_t> bgra(w * h * 4, 0xFF);
+                for (std::size_t y = 0; y < h; ++y)
+                    for (std::size_t x = 0; x < w; ++x) std::memcpy(&bgra[(y * w + x) * 4], &bmp[from + (h - 1 - y) * stride + x * 3], 3);
+                out[i] = {models->addTexture("front end " + names[i], std::uint16_t(w), std::uint16_t(h), bgra), float(w), float(h)};
+                continue;
+            }
             for (const char* folder : kFolders) {
                 const std::string name = folder + names[i];
                 const auto r = dk2::native_archive::acquireWadResource(wad.data(), wad.size(), name.c_str(), name.size(), 16u << 20);
@@ -108,6 +138,7 @@ bool Hud::init(const dk2::data::DataFiles& files, CreatureModels& models, dk2::u
                     out[i] = {models->addTexture("front end " + names[i], std::uint16_t(w), std::uint16_t(h), bgra), float(w), float(h)};
                 break;
             }
+        }
         return out;
     };
     return true;
@@ -133,19 +164,33 @@ std::string Hud::levelTitle(const dk2::data::DataFiles& files, const std::string
     return {};
 }
 
+std::vector<std::string> Hud::briefing(const dk2::data::DataFiles& files, const std::string& level) {
+    std::string name = level;
+    for (char& c : name) c = char(std::toupper(static_cast<unsigned char>(c)));
+    if (name.rfind("MPD", 0) == 0) name = "LEVEL" + name;
+    else if (name.rfind("SECRET", 0) == 0) name = "LEVELS" + name.substr(6);  // Secret1's is LEVELS1_BRIEFING.str
+    const std::string dir = "Data/Text/Default/";
+    const std::vector<std::uint8_t> mb = readAll(files.path(dir + "MBToUni.dat")), str = readAll(files.path(dir + name + "_BRIEFING.str"));
+    dk2::data::StringTable table;
+    std::vector<std::string> out;
+    if (str.empty() || !table.parse(mb.data(), mb.size(), str.data(), str.size())) return out;
+    for (std::size_t i = 0; i < table.size(); ++i) out.push_back(table[std::uint32_t(i)]);
+    return out;
+}
+
 void Hud::loadLevelText(const std::string& level) {
     std::string name = level;
     for (char& c : name) c = char(std::toupper(static_cast<unsigned char>(c)));
-    // My Pet Dungeon levels share MYPETDUNGEON.str, where speech id N is entry N - 1,
-    // and keep their objectives in LEVELMPDn_BRIEFING.str.
+    // My Pet Dungeon levels share MYPETDUNGEON.str, and keep their objectives in LEVELMPDn_BRIEFING.str.
     const bool pet = name.rfind("MPD", 0) == 0;
-    textShift_ = pet ? 1 : 0;
     const std::vector<std::uint8_t> mb = readAll(text("MBToUni.dat")), str = readAll(text(pet ? std::string("MYPETDUNGEON.str") : name + ".str"));
     if (!levelText_.parse(mb.data(), mb.size(), str.data(), str.size()))
         std::fprintf(stderr, "NATIVE_HUD no level text %s.str\n", name.c_str());
-    const std::vector<std::uint8_t> brief = readAll(text((pet ? "LEVEL" + name : name) + "_BRIEFING.str"));
+    // Secret1's is LEVELS1_BRIEFING.str.
+    const std::string briefed = pet ? "LEVEL" + name : name.rfind("SECRET", 0) == 0 ? "LEVELS" + name.substr(6) : name;
+    const std::vector<std::uint8_t> brief = readAll(text(briefed + "_BRIEFING.str"));
     if (!briefing_.parse(mb.data(), mb.size(), brief.data(), brief.size()))
-        std::fprintf(stderr, "NATIVE_HUD no briefing %s_BRIEFING.str\n", name.c_str());
+        std::fprintf(stderr, "NATIVE_HUD no briefing %s_BRIEFING.str\n", briefed.c_str());
 }
 
 // g_interfaceCursorArr (0x68F638, 0x34 a record): name, frames, frame
@@ -333,6 +378,54 @@ void Hud::cursor(dk2::ui::Ui& ui, const Input& in) {
         frame = int(in.seconds * cursors_[int(hand)].fps) % cursors_[int(hand)].frames;
     }
     drawHand(ui, hand, frame);
+    heldTag(ui, in);
+}
+
+// Beside the hand, what it holds: a small picture of each kind with how many, and gold's amount.
+// NATIVE POLICY: ours; over the interface the creature in the fingers is hidden behind the panel.
+void Hud::heldTag(dk2::ui::Ui& ui, const Input& in) {
+    const dk2::game::Player* me = in.world.player(in.keeper);
+    if (me == nullptr || (me->hand.empty() && me->heldObjects.empty())) return;
+    struct Held { std::uint32_t icon = 0; int count = 0; std::uint16_t kind = 0; };
+    std::vector<Held> held;
+    const auto icon = [&](const dk2::data::Definition* d, std::size_t at) {
+        return d != nullptr && d->raw.size() >= at + 64 ? models_->textureId(dk2::data::fixedString(d->raw.data() + at, 64)) : 0u;
+    };
+    for (auto c = me->hand.rbegin(); c != me->hand.rend(); ++c) {  // the last picked up first: the next to go down
+        const auto same = std::find_if(held.begin(), held.end(), [&](const Held& h) { return h.kind == c->definition; });
+        if (same != held.end()) { ++same->count; continue; }
+        held.push_back({icon(in.defs.creatures().find(c->definition), kCreatureIcon), 1, c->definition});
+    }
+    std::int64_t gold = 0;
+    int food = 0;
+    for (const dk2::game::Object& o : me->heldObjects) {
+        if (o.gold > 0) gold += o.gold;
+        else ++food;
+    }
+    constexpr float kSide = 32, kSmall = 18;
+    struct Cell { std::uint32_t icon; std::string words; bool framed; };
+    std::vector<Cell> cells;
+    if (gold > 0) cells.push_back({goldIcon_, std::to_string(gold), false});
+    if (food > 0) cells.push_back({icon(in.defs.rooms().find(in.sim.balance().hatcheryRoom), 32), std::to_string(food), true});
+    for (const Held& h : held) cells.push_back({h.icon, std::to_string(h.count), true});
+    float width = kPad;
+    for (const Cell& c : cells) width += kSide + 4 + ui.textWidth(c.words, kSmall) + kPad + 2;
+    // Under the hand and to its right, clear of what hangs from the fingers; kept on the screen.
+    const float k = handScale(ui);
+    const dk2::ui::Vec2 at = ui.pointer(), size = ui.canvas();
+    Rect box{at.x + 34 * k, at.y + 34 * k, width, kSide + 2 * kPad};
+    box.x = std::clamp(box.x, 0.0f, std::max(0.0f, size.x - box.w - kMargin));
+    if (box.y + box.h > size.y - kMargin) box.y = std::max(0.0f, at.y - 48 * k - box.h);
+    plate(ui, box);
+    float x = box.x + kPad;
+    for (const Cell& c : cells) {
+        const Rect picture{x, box.y + kPad, kSide, kSide};
+        if (c.framed) framed(ui, picture, c.icon, !models_->modPicture(c.icon));
+        else ui.image(picture, c.icon);
+        x += kSide + 4;
+        ui.text({x, box.y + (box.h - kSmall) / 2}, c.words, kSmall, c.framed ? ink::textLit : ink::number);
+        x += ui.textWidth(c.words, kSmall) + kPad + 2;
+    }
 }
 
 void Hud::pointer(dk2::ui::Ui& ui, double seconds) {
@@ -379,7 +472,7 @@ void Hud::objectives(dk2::ui::Ui& ui) {
     const auto add = [&](const std::string& text, float size, std::uint32_t colour) {
         for (const std::string& l : ui.wrap(text, size, width - 24)) lines.push_back({l, colour});
     };
-    const std::string heading = briefing_[0] + "  -  " + briefing_[1];  // the mission, the land
+    const std::string heading = briefing_[0].empty() ? briefing_[1] : briefing_[0] + "  -  " + briefing_[1];  // the mission (a secret level has none), the land
     add(briefing_[2], kText, ink::text);
     for (std::size_t i = 3; i < briefing_.size(); ++i)
         if (!briefing_[i].empty()) add("- " + briefing_[i], kText, ink::dim);
@@ -459,7 +552,11 @@ void Hud::minimap(dk2::ui::Ui& ui, const Input& in, Rect r, Action& action) {
     const float k = std::min(in_.w / w.width, in_.h / w.height);
     const Rect map{in_.x + (in_.w - w.width * k) / 2, in_.y + (in_.h - w.height * k) / 2, w.width * k, w.height * k};
     ui.image(map, kMinimapTexture);
-    ui.frame({map.x + in.cameraX * k - 6, map.y + in.cameraY * k - 6, 12, 12}, rgba(255, 255, 255), 1.5f);
+    if (in.ground) {  // what the camera sees of it
+        std::array<dk2::ui::Vec2, 4> corners = *in.ground;
+        for (dk2::ui::Vec2& c : corners) c = {map.x + c.x * k, map.y + c.y * k};
+        drawOutline(ui, corners, map, rgba(255, 255, 255), 1.5f);
+    }
     ui.press(r);
     for (const dk2::ui::Gesture& g : ui.gestures()) {
         using T = dk2::ui::Gesture::Type;
@@ -503,12 +600,13 @@ Hud::Action Hud::frame(dk2::ui::Ui& ui, const Input& in, Tool& tool) {
     indicators_.draw(ui, {in.world, in.sim, in.defs, in.keeper, in.pointed, in.hoverTile, in.seconds, in.alpha, &seen_, in.indicators, in.possessing},
                      in.viewProj);
     const bool cinema = in.cinema && in.outcome == Input::Outcome::None;
-    if (cinema) {  // the scene's bars, under its messages: what the mentor says reads on the upper one
+    if (cinema) {  // the scene's bars, under its messages: what the mentor says reads on the lower one
         const dk2::ui::Vec2 c = ui.canvas();
         ui.fill({0, 0, c.x, c.y * 0.12f}, rgba(0, 0, 0));
         ui.fill({0, c.y * 0.88f, c.x, c.y * 0.12f}, rgba(0, 0, 0));
     }
     messages(ui, in);
+    subtitle(ui, in);
     if (cinema) {
         // Under the bars the dock would show cut in half: nothing but the scene's messages, and
         // how to get on with it. The whole screen takes the tap.

@@ -105,6 +105,7 @@ public:
                       std::vector<std::uint8_t>& out, std::uint32_t& commands);
     // Seconds the record's art at `art` takes to play once, 0 when it has none.
     double duration(const dk2::data::Definition& record, std::size_t art);
+    double duration(const dk2::data::Definition& creature, AnimSlot slot);  // a creature's move
     bool emitObject(const dk2::data::Definition& object, double seconds, float x, float y, float z, float heading,
                     std::vector<std::uint8_t>& out, std::uint32_t& commands, std::size_t art = kObjectMesh,
                     Silhouette* silhouette = nullptr, std::uint32_t tint = 0xFFFFFFFFu, float tiltX = 0, float tiltY = 0,
